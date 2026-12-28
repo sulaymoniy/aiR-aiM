@@ -26,6 +26,7 @@ export function createSpeaker() {
     s?.stop();
   }
   return {
+    context: ctx,
     /** Must be called from a tap, or browsers keep the sound blocked. */
     unlock() {
       setSession("playback");
@@ -73,8 +74,12 @@ const PAUSE_SECONDS = 2.2; // children pause to think, so wait a while before st
 const NOTHING_SECONDS = 9;
 const MAX_SECONDS = 30;
 
-/** Records one turn. Gives null if nobody spoke. The mic is released afterwards. */
-export async function record(onLevel: (level: number) => void): Promise<Recording> {
+/**
+ * Records one turn. Gives null if nobody spoke. The mic is released afterwards.
+ * Uses the audio context unlocked by the first tap: phones keep a new one asleep
+ * when no tap is involved, and then nobody would ever be heard.
+ */
+export async function record(ctx: AudioContext, onLevel: (level: number) => void): Promise<Recording> {
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") throw new DOMException("No mic support", "NotSupportedError");
   setSession("play-and-record");
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
@@ -83,10 +88,11 @@ export async function record(onLevel: (level: number) => void): Promise<Recordin
   const chunks: Blob[] = [];
   recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
 
-  const ctx = new AudioContext();
+  if (ctx.state !== "running") await ctx.resume().catch(() => {});
   const analyser = ctx.createAnalyser();
   analyser.fftSize = 1024;
-  ctx.createMediaStreamSource(stream).connect(analyser); // never connected to the speakers
+  const input = ctx.createMediaStreamSource(stream);
+  input.connect(analyser); // never connected to the speakers
   const wave = new Float32Array(analyser.fftSize);
   let time = 0, spoken = 0, quiet = 0, noise = 0.01, cancelled = false, last = performance.now();
   const timer = setInterval(() => {
@@ -111,7 +117,7 @@ export async function record(onLevel: (level: number) => void): Promise<Recordin
     recorder.onstop = () => {
       clearInterval(timer);
       stream.getTracks().forEach((t) => t.stop());
-      void ctx.close();
+      input.disconnect();
       onLevel(0);
       setSession("playback");
       resolve(cancelled || spoken <= 0.25 || !chunks.length ? null : new Blob(chunks, { type: recorder.mimeType || type || "audio/webm" }));

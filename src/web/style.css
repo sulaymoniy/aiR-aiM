@@ -43,7 +43,10 @@ form input { width: 100%; min-width: 0; min-height: 50px; padding: 0 16px; borde
 .small[aria-pressed="true"] { background: var(--mint); border-color: var(--mint); color: var(--ink); }
 .mic { width: 104px; height: 104px; border: 0; border-radius: 50%; background: var(--sun); color: var(--ink); font-size: 16px; font-weight: 800; line-height: 1; }
 .mic svg { display: block; width: 42px; height: 42px; margin: 0 auto 2px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
-[data-state="listening"] .mic { background: var(--mint); }
+.icon-end { display: none !important; }
+[data-live="true"] .mic { background: var(--coral); }
+[data-live="true"] .icon-end { display: block !important; }
+[data-live="true"] .icon-talk { display: none; }
 #type-form { display: flex; gap: 10px; }
 .link { margin-top: 6px; min-height: 44px; border: 0; background: none; text-decoration: underline; color: #b5cfdf; }
 .credit { margin: 8px 0 0; font-size: 14px; color: #b5cfdf; }

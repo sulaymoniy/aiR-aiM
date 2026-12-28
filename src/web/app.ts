@@ -12,13 +12,13 @@ const el = {
 };
 
 type State = "idle" | "listening" | "thinking" | "speaking";
-const STATUS: Record<State, string> = { idle: "Your turn", listening: "Listening", thinking: "Thinking", speaking: "Talking" };
+const STATUS: Record<State, string> = { idle: "Tap Talk to chat", listening: "Listening", thinking: "Thinking", speaking: "Talking" };
 const MESSAGES: Record<string, string> = {
   slow_down: "Whoa, that was fast! Wait a few seconds and try again.",
   daily_limit: "Morty is all talked out for today. Come back tomorrow!",
   too_long: "That was a long one! Try saying a shorter part.",
   offline: "I can't reach the ship. Check the internet and try again.",
-  no_sound: "I didn't hear anything. Tap Talk and try once more, or type.",
+  no_sound: "I didn't hear anything. Tap Talk when you're ready, or type.",
   mic_blocked: "The microphone is blocked. Ask a grown-up to allow it in the browser settings, or type below.",
   mic_missing: "I can't find a microphone here. You can type below.",
   no_voice: "Morty lost his voice for a second. You can read his words and keep going.",
@@ -32,6 +32,11 @@ let state: State = "idle";
 let grade: Grade = "4";
 let messages: ChatMessage[] = [];
 let recording: Recording | null = null;
+/** True from Talk until End: Morty and the child take turns without more taps. */
+let live = false;
+/** Turns in a row when nobody spoke. After a few, the chat pauses itself. */
+let silences = 0;
+const MAX_SILENCES = 3;
 let last: { tokens: string[]; audio: Map<string, Promise<AudioBuffer>> } | null = null;
 /** Goes up whenever something new starts, so old replies cannot interrupt it. */
 let run = 0;
@@ -43,11 +48,11 @@ function setState(next: State) {
   state = next;
   document.body.dataset.state = next;
   el.status.textContent = document.body.dataset.screen === "chat" ? STATUS[next] : "";
-  const label = next === "listening" ? "Done" : next === "speaking" ? "Skip" : "Talk";
-  el.micText.textContent = label;
-  el.mic.setAttribute("aria-label", label === "Skip" ? "Skip and talk" : label);
-  el.mic.disabled = next === "thinking";
-  el.replay.disabled = next === "thinking" || next === "listening" || !last;
+  document.body.dataset.live = String(live);
+  el.micText.textContent = live ? "End" : "Talk";
+  el.mic.setAttribute("aria-label", live ? "End the chat" : "Talk");
+  el.mic.disabled = !live && next === "thinking";
+  el.replay.disabled = next === "thinking" || !last;
 }
 const show = (screen: "locked" | "start" | "chat") => { document.body.dataset.screen = screen; setState("idle"); };
 const say = (code: string) => { el.note.textContent = code ? MESSAGES[code] ?? SORRY : ""; };
@@ -108,9 +113,13 @@ async function speak(current: () => boolean) {
     }
   } catch (e) {
     if (!current()) return;
-    say(e instanceof AppError && ["offline", "daily_limit", "slow_down", "locked"].includes(e.code) ? e.code : "no_voice");
+    const stop = e instanceof AppError && ["offline", "daily_limit", "slow_down", "locked"].includes(e.code);
+    say(stop ? e.code : "no_voice");
+    if (stop) live = false;
   }
-  setState("idle");
+  if (!live) { setState("idle"); return; }
+  await new Promise((r) => setTimeout(r, 250)); // let the last echo of his voice fade
+  if (current()) void listen();
 }
 
 function showFix(turn: Turn | null) {
@@ -139,6 +148,7 @@ async function takeTurn(text: string | null, current: () => boolean) {
     await speak(current);
   } catch (e) {
     if (!current()) return;
+    live = false;
     rig.setEmotion("neutral");
     say(e instanceof AppError ? e.code : "");
     if (!(e instanceof AppError)) el.note.textContent = SORRY;
@@ -149,16 +159,13 @@ async function takeTurn(text: string | null, current: () => boolean) {
 
 async function listen() {
   const current = begin();
-  say("");
-  rig.setEmotion("neutral");
+  const pause = (code: string) => { live = false; rig.setEmotion("neutral"); setState("idle"); say(code); };
   let mine: Recording;
-  el.mic.disabled = true;
-  try { mine = await record((level) => document.body.style.setProperty("--level", level.toFixed(2))); }
+  try { mine = await record(speaker!.context, (level) => document.body.style.setProperty("--level", level.toFixed(2))); }
   catch (e) {
     if (!current()) return;
-    setState("idle");
     const name = (e as Error).name;
-    say(name === "NotAllowedError" || name === "SecurityError" ? "mic_blocked" : "mic_missing");
+    pause(name === "NotAllowedError" || name === "SecurityError" ? "mic_blocked" : "mic_missing");
     return;
   }
   if (!current()) { mine.cancel(); return; }
@@ -167,34 +174,50 @@ async function listen() {
   const audio = await mine.result;
   if (!current()) return;
   recording = null;
-  if (!audio) { setState("idle"); say("no_sound"); return; }
+  // Nobody spoke: keep listening for a while, then pause so the mic is not left on.
+  const quiet = () => { if (++silences >= MAX_SILENCES) pause("no_sound"); else void listen(); };
+  if (!audio) { quiet(); return; }
   setState("thinking");
   rig.setEmotion("curious");
   try {
     const res = await api("/api/listen", { method: "POST", headers: { "Content-Type": audio.type }, body: audio, signal: abort.signal });
     const { text } = (await res.json()) as { text: string };
     if (!current()) return;
-    if (!/[\p{L}\p{N}]/u.test(text)) throw new AppError("no_sound");
+    if (!/[\p{L}\p{N}]/u.test(text)) { quiet(); return; }
+    silences = 0;
     await takeTurn(text, current);
   } catch (e) {
     if (!current()) return;
-    rig.setEmotion("neutral");
-    setState("idle");
-    say(e instanceof AppError ? (e.code === "no_audio" ? "no_sound" : e.code) : "upstream");
+    pause(e instanceof AppError ? (e.code === "no_audio" ? "no_sound" : e.code) : "upstream");
   }
 }
 
-el.mic.onclick = () => { if (state === "listening") recording?.finish(); else void listen(); };
+function end() {
+  live = false;
+  begin();
+  rig.setEmotion("happy");
+  setState("idle");
+}
+el.mic.onclick = () => {
+  if (live) { end(); return; }
+  live = true;
+  silences = 0;
+  say("");
+  void speaker!.unlock().catch(() => {});
+  // If the opener failed there is no chat yet, so Morty starts again.
+  if (messages.length) void listen(); else void takeTurn(null, begin());
+};
 el.replay.onclick = () => { if (last) { const current = begin(); say(""); void speak(current); } };
 el.slow.onclick = () => {
   el.slow.setAttribute("aria-pressed", String(el.slow.getAttribute("aria-pressed") !== "true"));
-  if (last && (state === "idle" || state === "speaking")) { const current = begin(); say(""); void speak(current); }
+  if (last && state !== "thinking") { const current = begin(); say(""); void speak(current); }
 };
 $("type-form").onsubmit = (e) => {
   e.preventDefault();
   const text = el.typed.value.trim();
   if (!text || state === "thinking" || !messages.length) return;
   el.typed.value = "";
+  silences = 0;
   void takeTurn(text, begin());
 };
 el.talk.onclick = () => {
@@ -203,13 +226,15 @@ el.talk.onclick = () => {
   rig.onMouth((dt) => speaker!.mouth(dt));
   grade = document.querySelector<HTMLInputElement>("input[name=grade]:checked")!.value as Grade;
   const current = begin();
+  live = true; // this tap is the only one needed
+  silences = 0;
   messages = [];
   last = null;
   el.caption.textContent = "";
   show("chat");
   void unlocked.catch(() => {}).then(() => takeTurn(null, current));
 };
-$("leave").onclick = () => { begin(); rig.setEmotion("happy"); showFix(null); say(""); el.heard.textContent = ""; show("start"); };
+$("leave").onclick = () => { end(); showFix(null); say(""); el.heard.textContent = ""; show("start"); };
 $("code-form").onsubmit = async (e) => {
   e.preventDefault();
   el.codeNote.textContent = "";
@@ -219,10 +244,8 @@ $("code-form").onsubmit = async (e) => {
     el.codeNote.textContent = code === "wrong_code" ? "That code didn't work. Try again." : code === "slow_down" ? "Too many tries. Wait 15 minutes." : MESSAGES[code] ?? SORRY;
   }
 };
-// If the opener failed there is no chat yet, so "Talk" should ask Morty to start again.
-const listenOrRetry = el.mic.onclick;
-el.mic.onclick = (e) => { if (!messages.length && state === "idle") void takeTurn(null, begin()); else listenOrRetry.call(el.mic, e); };
-document.addEventListener("visibilitychange", () => { if (document.hidden && state === "listening") recording?.finish(); });
+// Never leave the mic on in a tab nobody is looking at.
+document.addEventListener("visibilitychange", () => { if (document.hidden && live) end(); });
 
 async function enter() {
   const session = (await (await api("/api/session")).json()) as { open: boolean; mockChat?: boolean; mockVoice?: boolean };
@@ -239,4 +262,4 @@ async function enter() {
   } catch { el.startNote.textContent = "Morty couldn't load. Please reload the page."; }
 }
 enter().catch(() => { show("start"); el.startNote.textContent = MESSAGES.offline!; });
-if (new URLSearchParams(location.search).has("debug")) Object.assign(window, { rig: () => rig, morty: () => ({ ...rig.state(), state, turns: messages.length }) });
+if (new URLSearchParams(location.search).has("debug")) Object.assign(window, { rig: () => rig, morty: () => ({ ...rig.state(), state, live, turns: messages.length }) });
