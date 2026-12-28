@@ -12,8 +12,8 @@ const Output = z.object({
     spoken: z.string().describe('What Morty says to teach it: the right words, the wrong words, and that it is a common mix-up.'),
   }).nullable(),
   emotion: z.enum(EMOTIONS),
-  reaction: z.string().describe("Morty's spoken reaction to what the child meant. A statement, never a question. No grammar talk."),
-  next: z.string().describe("What Morty says to continue the chat, usually ending in one question. No grammar talk."),
+  reaction: z.string().describe("Morty's spoken reaction to what the child meant. One short statement, never a question. No grammar talk."),
+  next: z.string().describe("What Morty says to continue the chat: usually just one short question. No grammar talk."),
 });
 
 export type Think = (input: { grade: Grade; messages: ChatMessage[]; recentOpeners: string[] }) => Promise<Draft>;
