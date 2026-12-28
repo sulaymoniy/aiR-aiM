@@ -16,7 +16,8 @@ import type { Shape } from "./mouth.ts";
  *  4  eyes look around, then straight ahead    5  half-closed eyes (bored)
  *  6  strip of mouths, one every 0.25 s        7  angry eyes and brows
  *  8  eyes up left, one brow up                9  eyes up right, one brow up (curious)
- * 10  raised brows (surprised)                11  plain open eyes and brows
+ * 10  raised brows (surprised); also the only one that centers both pupils after 9
+ * 11  plain open eyes and brows
  * 12  smaller, worried, looking around; it shrinks the whole scene, so it is not used
  * 13-19 single mouths, already in strip 6, so not used
  */
@@ -40,7 +41,7 @@ const BREATH = { animation: 0, seconds: 110 / 60 };
 const BLINK = { animation: 1, from: 1.37, to: 1.75 };
 /** Steps of [seconds since the hand appeared, time inside the animation]. */
 const HANDS: Record<Gesture, { animation: number; steps: [number, number][] }> = {
-  scratch: { animation: 2, steps: [[0, 0.5], [2.08, 2.58]] },
+  scratch: { animation: 2, steps: [[0, 0.62], [1.84, 2.46]] },
   wave: { animation: 3, steps: [[0, 0.7], [0.4, 0.86], [0.65, 1], [0.95, 0.8], [1.25, 1], [1.55, 0.8], [1.85, 0.95]] },
   raise: { animation: 3, steps: [[0, 0.7], [0.45, 0.85], [1.3, 0.88], [1.75, 0.7]] },
 };
@@ -49,7 +50,7 @@ const BLEND_SECONDS = 0.18;
 /** The raised arm is a separate drawing that swaps in at once, so it is cross-faded. */
 const ARM_FADE_SECONDS = 0.16;
 /** The view starts to widen this long before the hand appears. */
-const HAND_DELAY = 0.3;
+const HAND_DELAY = 0.45;
 /** The character stands left of the middle of the artboard, so frame the part around him. */
 const FRAME = { minX: 0, minY: 0, maxX: 1050, maxY: 1468 };
 /** Slightly wider, so a raised hand is not cut off. */
@@ -71,7 +72,7 @@ export type Rig = {
   gesture(g: Gesture | null): void;
   /** Called every frame for the mouth. Return null to rest (closed or smiling). */
   onMouth(read: (dt: number) => Shape | null): void;
-  state(): { emotion: Emotion; shape: Shape | null; gesture: Gesture | null };
+  state(): { emotion: Emotion; shape: Shape | null; gesture: Gesture | null; gaze: number };
 };
 
 export async function createRig(canvas: HTMLCanvasElement): Promise<Rig> {
@@ -107,7 +108,11 @@ export async function createRig(canvas: HTMLCanvasElement): Promise<Rig> {
   let idle = 0;
   let nextBlink = 3;
   let glance = -1;
-  let nextGlance = 7;
+  let nextGlance = 4;
+  // Only for the curious face: 0 looks at the child, 1 looks up.
+  let gaze = 0;
+  let lookUp = 0;
+  let lookFor = 0;
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
   function frame(now: number) {
@@ -133,20 +138,35 @@ export async function createRig(canvas: HTMLCanvasElement): Promise<Rig> {
     if (hand && handShown > 0) apply({ animation: HANDS[hand.gesture].animation, time: handTime(HANDS[hand.gesture].steps, hand.at) });
 
     const look = FACES[emotion];
-    const open = emotion === "neutral" || emotion === "happy";
-    if (open) { apply(LIDS_OPEN); apply(RESET); }
-    if (!open) apply(look.face, blend);
-    else if (blend === 1 && !calm.matches) {
-      if (shape === null && glance < 0 && idle > nextGlance) glance = 0;
-      if (glance >= 0) {
-        glance += dt;
-        if (glance >= GLANCE_SECONDS || shape !== null) { glance = -1; nextGlance = idle + 6 + Math.random() * 6; }
-        else apply({ animation: 4, time: glance });
+    if (emotion === "bored" || emotion === "annoyed") apply(look.face, blend);
+    else {
+      apply(LIDS_OPEN);
+      apply(RESET); // clears what the last glance left behind
+      if (emotion === "curious") {
+        // Look up to think, then back at the child. The eyebrow stays curious.
+        lookFor -= dt;
+        if (lookFor <= 0) {
+          lookUp = lookUp || calm.matches ? 0 : 0.5 + Math.random() * 0.5;
+          lookFor = lookUp ? 0.5 + Math.random() * 0.5 : (shape === null ? 1.2 : 2.2) + Math.random() * 2;
+        }
+        gaze += (lookUp - gaze) * (1 - Math.exp(-dt / 0.07));
+        apply(FACES.surprised.face);
+        apply(look.face, gaze);
+      } else {
+        apply(look.face, emotion === "surprised" ? blend : 1);
+        if (!calm.matches && glance < 0 && idle > nextGlance) glance = 0;
+        if (glance >= 0) {
+          glance += dt;
+          if (glance >= GLANCE_SECONDS) { glance = -1; nextGlance = idle + 3 + Math.random() * 5; }
+          else apply({ animation: 4, time: glance }, shape === null ? 0.7 : 0.4); // smaller while he talks
+        }
       }
-      if (idle > nextBlink) {
-        apply({ animation: BLINK.animation, time: Math.min(BLINK.to, BLINK.from + idle - nextBlink) });
-        if (idle > nextBlink + BLINK.to - BLINK.from) nextBlink = idle + 2.5 + Math.random() * 3.5;
+      let lids = BLINK.from;
+      if (!calm.matches && idle > nextBlink) {
+        lids += idle - nextBlink;
+        if (lids >= BLINK.to) { lids = BLINK.from; nextBlink = idle + 2 + Math.random() * 4; }
       }
+      apply({ animation: BLINK.animation, time: lids });
     }
     apply(shape === null ? look.rest : MOUTHS[shape]);
     stage.artboard.advance(dt);
@@ -186,12 +206,12 @@ export async function createRig(canvas: HTMLCanvasElement): Promise<Rig> {
   requestAnimationFrame(frame);
 
   return {
-    setEmotion(e) { if (e === emotion) return; emotion = e; blend = 0; stage.delete(); stage = freshStage(); },
+    setEmotion(e) { if (e === emotion) return; emotion = e; blend = 0; gaze = lookUp = lookFor = 0; glance = -1; stage.delete(); stage = freshStage(); },
     gesture(g) {
       if (g && !calm.matches) hand = { gesture: g, at: -HAND_DELAY, end: HANDS[g].steps.at(-1)![0] };
       else if (hand) hand.end = Math.min(hand.end, hand.at + ARM_FADE_SECONDS * Math.max(0, Math.min(1, hand.at / ARM_FADE_SECONDS)));
     },
     onMouth(read) { readMouth = read; },
-    state: () => ({ emotion, shape, gesture: hand && hand.gesture }),
+    state: () => ({ emotion, shape, gesture: hand && hand.gesture, gaze }),
   };
 }
