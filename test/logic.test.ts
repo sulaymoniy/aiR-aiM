@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { splitSpeech, tidy } from "../src/server/reply.ts";
+import { hasReassurance, splitSpeech, tidy, withoutReassurance } from "../src/server/reply.ts";
 import { createDailyLimit, createSigner } from "../src/server/security.ts";
 import { loadConfig } from "../src/server/config.ts";
 import { createMouth } from "../src/web/mouth.ts";
@@ -32,6 +32,11 @@ test("a sentence repeated in one turn is said once", () => {
   const say = (reply: string) => tidy({ reply, emotion: "happy", correction: null }).reply;
   assert.equal(say("Fun! Did you play on the swings? Did you play on the swings?"), "Fun! Did you play on the swings?");
   assert.equal(say("Ha! Ha! We say \"I went\", not \"I goed\". Cool."), "Ha! Ha! We say \"I went\", not \"I goed\". Cool.");
+});
+test("the 'everybody does it' line can be removed without losing the correction", () => {
+  assert.equal(withoutReassurance('We say "I went", not "I goed". Lots of people mix that up!'), 'We say "I went", not "I goed".');
+  for (const s of ["Tons of people do that.", "Everybody does that.", "It's totally normal.", "That's a common mistake."]) assert.ok(hasReassurance(s), s);
+  for (const s of ["We say she doesn't, not she don't.", "What do you like most?", "People were at the park?"]) assert.ok(!hasReassurance(s), s);
 });
 test("speech pieces keep every word", () => {
   const text = "Whoa! You went to the zoo? Quick thing: we say \"I went\", not \"I goed\". Tons of people mix that up. So, what animal was the coolest?";

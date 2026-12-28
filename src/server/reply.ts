@@ -16,6 +16,16 @@ function withoutRepeats(reply: string): string {
   }).map((s) => s.trim()).join(" ");
 }
 
+// "Lots of people mix that up", "everybody does it", "it's normal", and so on.
+const REASSURANCE = /\b(?:(?:lots|tons|plenty|loads) of (?:people|kids|folks)|(?:many|most|so many) (?:people|kids)|every(?:body|one)|(?:common|normal|easy) (?:mix-?up|mistake|one)|(?:it'?s|that'?s|is) (?:\w+ )?(?:normal|common))\b/i;
+export const hasReassurance = (text: string) => REASSURANCE.test(text);
+
+/** Keeps a correction but drops the "everybody does it" part, once it has been said in this chat. */
+export function withoutReassurance(spoken: string): string {
+  const kept = sentences(spoken).filter((s) => !hasReassurance(s)).map((s) => s.trim()).join(" ");
+  return kept || spoken;
+}
+
 /** Removes anything that should not be spoken, and enforces the correction rules. */
 export function tidy(draft: Draft): Draft {
   const reply = withoutRepeats(draft.reply

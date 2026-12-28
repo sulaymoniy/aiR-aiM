@@ -4,12 +4,12 @@ import { z } from "zod";
 import { EMOTIONS, type ChatMessage, type Grade } from "../shared/types.ts";
 import type { Config } from "./config.ts";
 import { openerRequest, pickTopic, systemPrompt } from "./prompt.ts";
-import type { Draft } from "./reply.ts";
+import { hasReassurance, withoutReassurance, type Draft } from "./reply.ts";
 
 const Output = z.object({
   correction: z.object({
     original: z.string(), corrected: z.string(), reason: z.string(),
-    spoken: z.string().describe('What Morty says to teach it: the right words, the wrong words, and that it is a common mix-up.'),
+    spoken: z.string().describe('What Morty says to teach it: the right words next to the wrong words, spoken clearly.'),
   }).nullable(),
   emotion: z.enum(EMOTIONS),
   reaction: z.string().describe("Morty's spoken reaction to what the child meant. One short statement, never a question. No grammar talk."),
@@ -21,10 +21,11 @@ export type Think = (input: { grade: Grade; messages: ChatMessage[]; recentOpene
 export function createClaude(config: Config): Think {
   const client = new Anthropic({ apiKey: config.anthropicKey, authToken: null, baseURL: "https://api.anthropic.com", timeout: 20_000, maxRetries: 1 });
   return async ({ grade, messages, recentOpeners }) => {
+    const reassured = messages.some((m) => m.role === "assistant" && hasReassurance(m.content));
     const response = await client.messages.parse({
       model: config.anthropicModel,
       max_tokens: 2000,
-      system: systemPrompt(grade),
+      system: systemPrompt(grade, reassured),
       // The API needs a user turn first, and Morty is the one who opens the chat.
       messages: messages.length
         ? [{ role: "user", content: "[The chat is starting. Speak first.]" }, ...messages]
@@ -39,6 +40,6 @@ export function createClaude(config: Config): Think {
     }
     // The spoken correction has its own slot, so it cannot get lost inside the chatting.
     const { correction, emotion, reaction, next } = response.parsed_output;
-    return { reply: [reaction, correction?.spoken, next].filter(Boolean).join(" "), emotion, correction: correction && { original: correction.original, corrected: correction.corrected, reason: correction.reason } };
+    return { reply: [reaction, correction && (reassured ? withoutReassurance(correction.spoken) : correction.spoken), next].filter(Boolean).join(" "), emotion, correction: correction && { original: correction.original, corrected: correction.corrected, reason: correction.reason } };
   };
 }
