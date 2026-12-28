@@ -4,7 +4,7 @@ import { z } from "zod";
 import { EMOTIONS, type ChatMessage, type Grade } from "../shared/types.ts";
 import type { Config } from "./config.ts";
 import { openerRequest, pickTopic, systemPrompt } from "./prompt.ts";
-import { hasReassurance, withoutReassurance, type Draft } from "./reply.ts";
+import { hasReassurance, isAboutLatest, withoutReassurance, type Draft } from "./reply.ts";
 
 const Output = z.object({
   correction: z.object({
@@ -39,7 +39,10 @@ export function createClaude(config: Config): Think {
       throw new Error(`Claude stopped early: ${response.stop_reason}`);
     }
     // The spoken correction has its own slot, so it cannot get lost inside the chatting.
-    const { correction, emotion, reaction, next } = response.parsed_output;
+    const { emotion, reaction, next } = response.parsed_output;
+    // He sees the earlier chat, so make sure he does not teach an old mistake again.
+    const found = response.parsed_output.correction;
+    const correction = found && isAboutLatest(found, messages.at(-1)?.content ?? "") ? found : null;
     return { reply: [reaction, correction && (reassured ? withoutReassurance(correction.spoken) : correction.spoken), next].filter(Boolean).join(" "), emotion, correction: correction && { original: correction.original, corrected: correction.corrected, reason: correction.reason } };
   };
 }

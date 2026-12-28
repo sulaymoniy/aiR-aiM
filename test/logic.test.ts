@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { hasReassurance, splitSpeech, tidy, withoutReassurance } from "../src/server/reply.ts";
+import { hasReassurance, isAboutLatest, splitSpeech, tidy, withoutReassurance } from "../src/server/reply.ts";
 import { createDailyLimit, createSigner } from "../src/server/security.ts";
 import { loadConfig } from "../src/server/config.ts";
 import { createGestures } from "../src/web/gesture.ts";
@@ -49,6 +49,17 @@ test("gestures fit, never repeat in a row, and never stay still twice in a row b
   }
   assert.ok(still > 450 && still < 750, String(still));
   assert.equal(g.pick({ emotion: "neutral", opener: false, correcting: false }), null);
+});
+test("only the child's newest mistake is corrected", () => {
+  const c = (original: string, corrected: string) => ({ original, corrected, reason: "" });
+  const goed = c("I goed to park", "I went to the park");
+  assert.ok(isAboutLatest(goed, "Yesterday I goed to park"));
+  assert.ok(!isAboutLatest(goed, "We played football there"));
+  assert.ok(!isAboutLatest(goed, "I went to the park with my friend"));
+  assert.ok(isAboutLatest(goed, "Then I goed home")); // the same mistake again
+  assert.ok(isAboutLatest(c("I go park", "I go to the park"), "Every day I go park."));
+  assert.ok(!isAboutLatest(c("I go park", "I go to the park"), "I go to the park now"));
+  assert.ok(!isAboutLatest(c("I go park", "I go to the park"), "My cat is funny"));
 });
 test("speech pieces keep every word", () => {
   const text = "Whoa! You went to the zoo? Quick thing: we say \"I went\", not \"I goed\". Tons of people mix that up. So, what animal was the coolest?";

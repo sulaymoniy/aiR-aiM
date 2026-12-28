@@ -26,6 +26,18 @@ export function withoutReassurance(spoken: string): string {
   return kept || spoken;
 }
 
+/** True when a correction is about something the child said now, not about an earlier message. */
+export function isAboutLatest(c: Correction, latest: string): boolean {
+  const words = (s: string) => plain(s).split(" ").filter(Boolean);
+  const said = new Set(words(latest));
+  const right = new Set(words(c.corrected));
+  const original = words(c.original);
+  const wrong = original.filter((w) => !right.has(w));
+  if (wrong.length) return wrong.some((w) => said.has(w));
+  // Only a missing word or the order was wrong, so compare the whole sentence.
+  return !` ${plain(latest)} `.includes(` ${plain(c.corrected)} `) && original.filter((w) => said.has(w)).length >= original.length * 0.7;
+}
+
 /** Removes anything that should not be spoken, and enforces the correction rules. */
 export function tidy(draft: Draft): Draft {
   const reply = withoutRepeats(draft.reply
