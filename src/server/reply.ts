@@ -4,12 +4,24 @@ export type Draft = { reply: string; emotion: Emotion; correction: Correction | 
 
 const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, "").replace(/\s+/g, " ").trim();
 
+const sentences = (s: string) => s.match(/[^.!?]+(?:[.!?]+["'”’]?|$)/g) ?? [s];
+
+/** Drops a longer sentence that was already said in the same turn. */
+function withoutRepeats(reply: string): string {
+  const seen = new Set<string>();
+  return sentences(reply).filter((s) => {
+    const key = plain(s);
+    if (key.split(" ").length < 3) return true; // "Ha! Ha!" is fine
+    return !seen.has(key) && Boolean(seen.add(key));
+  }).map((s) => s.trim()).join(" ");
+}
+
 /** Removes anything that should not be spoken, and enforces the correction rules. */
 export function tidy(draft: Draft): Draft {
-  const reply = draft.reply
+  const reply = withoutRepeats(draft.reply
     .replace(/\*[^*]*\*|\[[^\]]*\]|\([^)]*\)|<[^>]*>/g, " ")
     .replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, "")
-    .replace(/\s+/g, " ").trim().slice(0, 600);
+    .replace(/\s+/g, " ").trim().slice(0, 600));
   // A "correction" that only changes punctuation or capitals is not a real one.
   const c = draft.correction;
   const correction = c && plain(c.original) && plain(c.corrected) && plain(c.original) !== plain(c.corrected) ? c : null;
@@ -20,7 +32,7 @@ export function tidy(draft: Draft): Draft {
 /** Splits a reply so the first sentence can start playing while the rest loads. */
 export function splitSpeech(reply: string): string[] {
   const parts: string[] = [];
-  for (const s of reply.match(/[^.!?]+(?:[.!?]+["'”’]?|$)/g) ?? [reply]) {
+  for (const s of sentences(reply)) {
     const last = parts.at(-1);
     if (last !== undefined && (last.length < 30 || parts.length === 3)) parts[parts.length - 1] = `${last} ${s.trim()}`;
     else if (s.trim()) parts.push(s.trim());

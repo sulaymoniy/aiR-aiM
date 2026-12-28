@@ -7,9 +7,13 @@ import { openerRequest, pickTopic, systemPrompt } from "./prompt.ts";
 import type { Draft } from "./reply.ts";
 
 const Output = z.object({
-  correction: z.object({ original: z.string(), corrected: z.string(), reason: z.string() }).nullable(),
+  correction: z.object({
+    original: z.string(), corrected: z.string(), reason: z.string(),
+    spoken: z.string().describe('What Morty says to teach it: the right words, the wrong words, and that it is a common mix-up.'),
+  }).nullable(),
   emotion: z.enum(EMOTIONS),
-  reply: z.string(),
+  reaction: z.string().describe("Morty's spoken reaction to what the child meant. A statement, never a question. No grammar talk."),
+  next: z.string().describe("What Morty says to continue the chat, usually ending in one question. No grammar talk."),
 });
 
 export type Think = (input: { grade: Grade; messages: ChatMessage[]; recentOpeners: string[] }) => Promise<Draft>;
@@ -33,6 +37,8 @@ export function createClaude(config: Config): Think {
     if (response.stop_reason !== "end_turn" || !response.parsed_output) {
       throw new Error(`Claude stopped early: ${response.stop_reason}`);
     }
-    return response.parsed_output;
+    // The spoken correction has its own slot, so it cannot get lost inside the chatting.
+    const { correction, emotion, reaction, next } = response.parsed_output;
+    return { reply: [reaction, correction?.spoken, next].filter(Boolean).join(" "), emotion, correction: correction && { original: correction.original, corrected: correction.corrected, reason: correction.reason } };
   };
 }

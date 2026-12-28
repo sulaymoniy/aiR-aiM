@@ -28,6 +28,11 @@ test("punctuation-only corrections are dropped, real ones kept without an angry 
   assert.equal(real.correction?.corrected, "I went");
   assert.equal(real.reply, "Hi there !");
 });
+test("a sentence repeated in one turn is said once", () => {
+  const say = (reply: string) => tidy({ reply, emotion: "happy", correction: null }).reply;
+  assert.equal(say("Fun! Did you play on the swings? Did you play on the swings?"), "Fun! Did you play on the swings?");
+  assert.equal(say("Ha! Ha! We say \"I went\", not \"I goed\". Cool."), "Ha! Ha! We say \"I went\", not \"I goed\". Cool.");
+});
 test("speech pieces keep every word", () => {
   const text = "Whoa! You went to the zoo? Quick thing: we say \"I went\", not \"I goed\". Tons of people mix that up. So, what animal was the coolest?";
   const parts = splitSpeech(text);
