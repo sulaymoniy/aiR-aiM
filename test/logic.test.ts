@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { hasReassurance, splitSpeech, tidy, withoutReassurance } from "../src/server/reply.ts";
 import { createDailyLimit, createSigner } from "../src/server/security.ts";
 import { loadConfig } from "../src/server/config.ts";
+import { createGestures } from "../src/web/gesture.ts";
 import { createMouth } from "../src/web/mouth.ts";
 
 test("mouth opens for sound, is closed for silence, and closes on stop", () => {
@@ -37,6 +38,17 @@ test("the 'everybody does it' line can be removed without losing the correction"
   assert.equal(withoutReassurance('We say "I went", not "I goed". Lots of people mix that up!'), 'We say "I went", not "I goed".');
   for (const s of ["Tons of people do that.", "Everybody does that.", "It's totally normal.", "That's a common mistake."]) assert.ok(hasReassurance(s), s);
   for (const s of ["We say she doesn't, not she don't.", "What do you like most?", "People were at the park?"]) assert.ok(!hasReassurance(s), s);
+});
+test("gestures fit, never repeat in a row, and rest about 1 reply in 3", () => {
+  const g = createGestures();
+  assert.equal(g.pick({ emotion: "happy", opener: true, correcting: false }), "wave");
+  let last: string | null = "wave", still = 0;
+  for (let i = 0; i < 3000; i++) {
+    const got = g.pick({ emotion: i % 2 ? "happy" : "curious", opener: false, correcting: i % 4 === 0 });
+    if (got) { assert.notEqual(got, last); last = got; } else still++;
+  }
+  assert.ok(still > 750 && still < 1200, String(still));
+  assert.equal(g.pick({ emotion: "neutral", opener: false, correcting: false }), null);
 });
 test("speech pieces keep every word", () => {
   const text = "Whoa! You went to the zoo? Quick thing: we say \"I went\", not \"I goed\". Tons of people mix that up. So, what animal was the coolest?";

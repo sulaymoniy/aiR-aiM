@@ -23,13 +23,13 @@ test("strangers are locked out of everything that costs money", async () => {
   const s = await start();
   assert.equal((await fetch(`${s.url}/health`)).status, 200);
   for (const path of ["/api/chat", "/api/speech", "/api/listen"]) assert.equal((await s.post(path, {})).status, 401, path);
-  assert.equal((await fetch(`${s.url}/morty.riv`)).status, 401);
+  assert.equal((await fetch(`${s.url}/morty_complete.riv`)).status, 401);
   assert.equal((await s.login("nope")).status, 401);
 });
 test("without a code, anyone with the link can chat, within the daily limit", async () => {
   const s = await start({ FAMILY_ACCESS_CODE: "", NODE_ENV: "production", DAILY_TURN_LIMIT: "1" });
   assert.equal(((await (await fetch(`${s.url}/api/session`)).json()) as { open: boolean }).open, true);
-  assert.equal((await fetch(`${s.url}/morty.riv`)).status, 200);
+  assert.equal((await fetch(`${s.url}/morty_complete.riv`)).status, 200);
   assert.equal((await s.post("/api/chat", said("hello"))).status, 200);
   assert.equal((await s.post("/api/chat", said("hello"))).status, 429);
 });

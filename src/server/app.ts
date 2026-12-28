@@ -106,7 +106,7 @@ export function createApp(config: Config, overrides: { think?: Think } = {}) {
   });
   app.use("/api", (_req, res) => { res.status(404).json({ error: "not_found" }); });
 
-  app.get("/morty.riv", family, (_req, res) => { res.set("Cache-Control", "private, max-age=3600").type("application/octet-stream").sendFile(`${root}/dist/morty.riv`); });
+  app.get("/morty_complete.riv", family, (_req, res) => { res.set("Cache-Control", "private, max-age=3600").type("application/octet-stream").sendFile(`${root}/dist/morty_complete.riv`); });
   app.use(express.static(`${root}/dist/public`, { maxAge: 0 }));
 
   const onError: ErrorRequestHandler = (err, req, res, _next) => {

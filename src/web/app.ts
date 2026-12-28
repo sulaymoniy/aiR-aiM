@@ -1,4 +1,5 @@
 import type { ChatMessage, Grade, Turn } from "../shared/types.ts";
+import { createGestures, type Gesture } from "./gesture.ts";
 import { createRig, type Rig } from "./rig.ts";
 import { createSpeaker, record, type Recording, type Speaker } from "./voice.ts";
 
@@ -32,6 +33,9 @@ let state: State = "idle";
 let grade: Grade = "4";
 let messages: ChatMessage[] = [];
 let recording: Recording | null = null;
+let gestures = createGestures();
+/** The hand movement for the newest reply, and the part of the speech it goes with. */
+let move: { gesture: Gesture; part: number } | null = null;
 /** True from Talk until End: Morty and the child take turns without more taps. */
 let live = false;
 /** Turns in a row when nobody spoke. After a few, the chat pauses itself. */
@@ -73,6 +77,7 @@ function begin(): () => boolean {
   abort.abort();
   abort = new AbortController();
   speaker?.stop();
+  rig.gesture(null);
   recording?.cancel();
   recording = null;
   return () => mine === run;
@@ -104,10 +109,11 @@ async function speak(current: () => boolean) {
   const pieces = last!.tokens.map((t) => loadAudio(t, slow, signal)); // all at once, so later parts are ready in time
   pieces.forEach((p) => p.catch(() => {}));
   try {
-    for (const piece of pieces) {
+    for (const [i, piece] of pieces.entries()) {
       const buffer = await piece;
       if (!current()) return;
       setState("speaking");
+      if (move && i >= Math.min(move.part, pieces.length - 1)) { rig.gesture(move.gesture); move = null; } // once, so not on replay
       await speaker!.play(buffer);
       if (!current()) return;
     }
@@ -145,6 +151,8 @@ async function takeTurn(text: string | null, current: () => boolean) {
     el.caption.textContent = turn.reply;
     showFix(turn);
     rig.setEmotion(turn.emotion);
+    const gesture = gestures.pick({ emotion: turn.emotion, opener: !text, correcting: Boolean(turn.correction) });
+    move = gesture && { gesture, part: turn.correction ? 1 : 0 }; // the correction comes after his first reaction
     await speak(current);
   } catch (e) {
     if (!current()) return;
@@ -230,6 +238,7 @@ el.talk.onclick = () => {
   silences = 0;
   messages = [];
   last = null;
+  gestures = createGestures();
   el.caption.textContent = "";
   show("chat");
   void unlocked.catch(() => {}).then(() => takeTurn(null, current));
