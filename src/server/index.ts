@@ -9,7 +9,15 @@ const local = process.argv.includes("--local");
 const config = loadConfig(local ? (existsSync(".env") ? parseEnv(readFileSync(".env", "utf8")) : {}) : process.env);
 // Without an access code, only this computer can connect.
 const host = config.accessCode ? "0.0.0.0" : "127.0.0.1";
-const server = createApp(config).listen(config.port, host, () => {
+const server = createApp(config).listen(config.port, host, (error?: Error) => {
+  // Express also calls this when starting fails, so check before saying "Ready".
+  if (error) {
+    const busy = (error as NodeJS.ErrnoException).code === "EADDRINUSE";
+    console.error(busy
+      ? `NOT STARTED: another copy is already running on port ${config.port}. Press Ctrl+C in its terminal, then try again.`
+      : `NOT STARTED: ${error.message}`);
+    process.exit(1);
+  }
   console.log(`Ready on http://localhost:${config.port}`);
   console.log(`Chat: ${config.anthropicKey ? config.anthropicModel : "MOCK (no ANTHROPIC_API_KEY)"}`);
   console.log(`Voice: ${config.fishKey && config.fishVoiceId ? config.fishTtsModel : "MOCK (needs FISH_AUDIO_API_KEY and FISH_AUDIO_VOICE_ID)"}`);
