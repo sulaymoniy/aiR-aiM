@@ -1,0 +1,13 @@
+# Secrets - never commit
+.env
+.env.*
+!.env.example
+morty fish audio API.txt
+fish audio reference key.txt
+*fish audio*.txt
+
+# Generated
+node_modules/
+dist/
+*.log
+.DS_Store

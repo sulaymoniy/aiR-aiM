@@ -1,0 +1,242 @@
+import type { ChatMessage, Grade, Turn } from "../shared/types.ts";
+import { createRig, type Rig } from "./rig.ts";
+import { createSpeaker, record, type Recording, type Speaker } from "./voice.ts";
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const el = {
+  canvas: $<HTMLCanvasElement>("morty"), status: $("status"), code: $<HTMLInputElement>("code"), codeNote: $("code-note"),
+  talk: $<HTMLButtonElement>("talk"), startNote: $("start-note"), caption: $("caption"), heard: $("heard"), note: $("note"),
+  fix: $("fix"), fixOld: $("fix-old"), fixNew: $("fix-new"), fixWhy: $("fix-why"), replay: $<HTMLButtonElement>("replay"),
+  slow: $<HTMLButtonElement>("slow"), mic: $<HTMLButtonElement>("mic"), micText: $("mic-text"), typed: $<HTMLInputElement>("typed"),
+  mock: $("mock"),
+};
+
+type State = "idle" | "listening" | "thinking" | "speaking";
+const STATUS: Record<State, string> = { idle: "Your turn", listening: "Listening", thinking: "Thinking", speaking: "Talking" };
+const MESSAGES: Record<string, string> = {
+  slow_down: "Whoa, that was fast! Wait a few seconds and try again.",
+  daily_limit: "Morty is all talked out for today. Come back tomorrow!",
+  too_long: "That was a long one! Try saying a shorter part.",
+  offline: "I can't reach the ship. Check the internet and try again.",
+  no_sound: "I didn't hear anything. Tap Talk and try once more, or type.",
+  mic_blocked: "The microphone is blocked. Ask a grown-up to allow it in the browser settings, or type below.",
+  mic_missing: "I can't find a microphone here. You can type below.",
+  no_voice: "Morty lost his voice for a second. You can read his words and keep going.",
+  locked: "The ship locked itself. Reload the page and type the family code.",
+};
+const SORRY = "Something went wrong on the ship. Please try again.";
+
+let rig: Rig;
+let speaker: Speaker | null = null;
+let state: State = "idle";
+let grade: Grade = "4";
+let messages: ChatMessage[] = [];
+let recording: Recording | null = null;
+let last: { tokens: string[]; audio: Map<string, Promise<AudioBuffer>> } | null = null;
+/** Goes up whenever something new starts, so old replies cannot interrupt it. */
+let run = 0;
+let abort = new AbortController();
+
+class AppError extends Error { constructor(readonly code: string) { super(code); } }
+
+function setState(next: State) {
+  state = next;
+  document.body.dataset.state = next;
+  el.status.textContent = document.body.dataset.screen === "chat" ? STATUS[next] : "";
+  const label = next === "listening" ? "Done" : next === "speaking" ? "Skip" : "Talk";
+  el.micText.textContent = label;
+  el.mic.setAttribute("aria-label", label === "Skip" ? "Skip and talk" : label);
+  el.mic.disabled = next === "thinking";
+  el.replay.disabled = next === "thinking" || next === "listening" || !last;
+}
+const show = (screen: "locked" | "start" | "chat") => { document.body.dataset.screen = screen; setState("idle"); };
+const say = (code: string) => { el.note.textContent = code ? MESSAGES[code] ?? SORRY : ""; };
+
+async function api(path: string, init: RequestInit = {}): Promise<Response> {
+  let res: Response;
+  try { res = await fetch(path, init); }
+  catch (e) { if ((e as Error).name === "AbortError") throw e; throw new AppError("offline"); }
+  if (!res.ok) throw new AppError(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "upstream");
+  return res;
+}
+const post = (path: string, body: object, signal?: AbortSignal) =>
+  api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal });
+
+/** Stops everything in progress and returns a check for "is this still the newest action?" */
+function begin(): () => boolean {
+  const mine = ++run;
+  abort.abort();
+  abort = new AbortController();
+  speaker?.stop();
+  recording?.cancel();
+  recording = null;
+  return () => mine === run;
+}
+
+function readOpeners(): string[] {
+  try { const v: unknown = JSON.parse(localStorage.getItem("openers") ?? "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(-8) : []; }
+  catch { return []; }
+}
+function saveOpener(text: string) {
+  try { localStorage.setItem("openers", JSON.stringify([...readOpeners(), text].slice(-8))); } catch { /* private mode */ }
+}
+
+function loadAudio(token: string, slow: boolean, signal: AbortSignal): Promise<AudioBuffer> {
+  const cache = last!.audio;
+  const key = `${slow}:${token}`;
+  let audio = cache.get(key);
+  if (!audio) {
+    audio = post("/api/speech", { token, slow }, signal).then((r) => r.arrayBuffer()).then((b) => speaker!.decode(b));
+    audio.catch(() => cache.delete(key));
+    cache.set(key, audio);
+  }
+  return audio;
+}
+
+async function speak(current: () => boolean) {
+  const slow = el.slow.getAttribute("aria-pressed") === "true";
+  const signal = abort.signal;
+  const pieces = last!.tokens.map((t) => loadAudio(t, slow, signal)); // all at once, so later parts are ready in time
+  pieces.forEach((p) => p.catch(() => {}));
+  try {
+    for (const piece of pieces) {
+      const buffer = await piece;
+      if (!current()) return;
+      setState("speaking");
+      await speaker!.play(buffer);
+      if (!current()) return;
+    }
+  } catch (e) {
+    if (!current()) return;
+    say(e instanceof AppError && ["offline", "daily_limit", "slow_down", "locked"].includes(e.code) ? e.code : "no_voice");
+  }
+  setState("idle");
+}
+
+function showFix(turn: Turn | null) {
+  const c = turn?.correction;
+  el.fix.hidden = !c;
+  if (c) { el.fixOld.textContent = c.original; el.fixNew.textContent = c.corrected; el.fixWhy.textContent = c.reason; }
+}
+
+async function takeTurn(text: string | null, current: () => boolean) {
+  say("");
+  showFix(null);
+  setState("thinking");
+  rig.setEmotion("curious");
+  el.heard.textContent = text ? `You: ${text}` : "";
+  const next: ChatMessage[] = text ? [...messages, { role: "user", content: text }] : [];
+  try {
+    // An even number of recent messages, so the list always starts with Morty.
+    const turn = (await (await post("/api/chat", { grade, messages: next.slice(-20), recentOpeners: readOpeners() }, abort.signal)).json()) as Turn;
+    if (!current()) return;
+    messages = [...next, { role: "assistant", content: turn.reply }];
+    if (!text) saveOpener(turn.reply);
+    last = { tokens: turn.speech, audio: new Map() };
+    el.caption.textContent = turn.reply;
+    showFix(turn);
+    rig.setEmotion(turn.emotion);
+    await speak(current);
+  } catch (e) {
+    if (!current()) return;
+    rig.setEmotion("neutral");
+    say(e instanceof AppError ? e.code : "");
+    if (!(e instanceof AppError)) el.note.textContent = SORRY;
+    if (text) el.typed.value = text; // nothing is lost: press Send to try again
+    setState("idle");
+  }
+}
+
+async function listen() {
+  const current = begin();
+  say("");
+  rig.setEmotion("neutral");
+  let mine: Recording;
+  el.mic.disabled = true;
+  try { mine = await record((level) => document.body.style.setProperty("--level", level.toFixed(2))); }
+  catch (e) {
+    if (!current()) return;
+    setState("idle");
+    const name = (e as Error).name;
+    say(name === "NotAllowedError" || name === "SecurityError" ? "mic_blocked" : "mic_missing");
+    return;
+  }
+  if (!current()) { mine.cancel(); return; }
+  recording = mine;
+  setState("listening");
+  const audio = await mine.result;
+  if (!current()) return;
+  recording = null;
+  if (!audio) { setState("idle"); say("no_sound"); return; }
+  setState("thinking");
+  rig.setEmotion("curious");
+  try {
+    const res = await api("/api/listen", { method: "POST", headers: { "Content-Type": audio.type }, body: audio, signal: abort.signal });
+    const { text } = (await res.json()) as { text: string };
+    if (!current()) return;
+    if (!/[\p{L}\p{N}]/u.test(text)) throw new AppError("no_sound");
+    await takeTurn(text, current);
+  } catch (e) {
+    if (!current()) return;
+    rig.setEmotion("neutral");
+    setState("idle");
+    say(e instanceof AppError ? (e.code === "no_audio" ? "no_sound" : e.code) : "upstream");
+  }
+}
+
+el.mic.onclick = () => { if (state === "listening") recording?.finish(); else void listen(); };
+el.replay.onclick = () => { if (last) { const current = begin(); say(""); void speak(current); } };
+el.slow.onclick = () => {
+  el.slow.setAttribute("aria-pressed", String(el.slow.getAttribute("aria-pressed") !== "true"));
+  if (last && (state === "idle" || state === "speaking")) { const current = begin(); say(""); void speak(current); }
+};
+$("type-form").onsubmit = (e) => {
+  e.preventDefault();
+  const text = el.typed.value.trim();
+  if (!text || state === "thinking" || !messages.length) return;
+  el.typed.value = "";
+  void takeTurn(text, begin());
+};
+el.talk.onclick = () => {
+  speaker ??= createSpeaker();
+  const unlocked = speaker.unlock(); // must happen inside the tap
+  rig.onMouth((dt) => speaker!.mouth(dt));
+  grade = document.querySelector<HTMLInputElement>("input[name=grade]:checked")!.value as Grade;
+  const current = begin();
+  messages = [];
+  last = null;
+  el.caption.textContent = "";
+  show("chat");
+  void unlocked.catch(() => {}).then(() => takeTurn(null, current));
+};
+$("leave").onclick = () => { begin(); rig.setEmotion("happy"); showFix(null); say(""); el.heard.textContent = ""; show("start"); };
+$("code-form").onsubmit = async (e) => {
+  e.preventDefault();
+  el.codeNote.textContent = "";
+  try { await post("/api/login", { code: el.code.value }); el.code.value = ""; await enter(); }
+  catch (err) {
+    const code = err instanceof AppError ? err.code : "";
+    el.codeNote.textContent = code === "wrong_code" ? "That code didn't work. Try again." : code === "slow_down" ? "Too many tries. Wait 15 minutes." : MESSAGES[code] ?? SORRY;
+  }
+};
+// If the opener failed there is no chat yet, so "Talk" should ask Morty to start again.
+const listenOrRetry = el.mic.onclick;
+el.mic.onclick = (e) => { if (!messages.length && state === "idle") void takeTurn(null, begin()); else listenOrRetry.call(el.mic, e); };
+document.addEventListener("visibilitychange", () => { if (document.hidden && state === "listening") recording?.finish(); });
+
+async function enter() {
+  const session = (await (await api("/api/session")).json()) as { open: boolean; mockChat?: boolean; mockVoice?: boolean };
+  if (!session.open) { show("locked"); return; }
+  const parts = [session.mockChat && "practice replies", session.mockVoice && "a sample voice"].filter(Boolean);
+  el.mock.hidden = !parts.length;
+  el.mock.textContent = `Test mode: using ${parts.join(" and ")}`;
+  show("start");
+  try {
+    rig ??= await createRig(el.canvas); // loaded once, behind the grade screen
+    rig.setEmotion("happy");
+    el.talk.disabled = false;
+    el.talk.textContent = "Talk to Morty";
+  } catch { el.startNote.textContent = "Morty couldn't load. Please reload the page."; }
+}
+enter().catch(() => { show("start"); el.startNote.textContent = MESSAGES.offline!; });
+if (new URLSearchParams(location.search).has("debug")) Object.assign(window, { rig: () => rig, morty: () => ({ ...rig.state(), state, turns: messages.length }) });

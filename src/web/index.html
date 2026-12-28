@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10243d">
+  <title>aiR aiM: talk to Morty</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body data-screen="loading">
+  <main class="ship">
+    <div class="window">
+      <canvas id="morty" role="img" aria-label="Morty"></canvas>
+      <p id="status" class="status" role="status"></p>
+    </div>
+
+    <section class="panel" id="locked" aria-label="Family code">
+      <h1>aiR aiM</h1>
+      <form id="code-form">
+        <label for="code">Family code</label>
+        <input id="code" type="password" autocomplete="current-password" maxlength="100" required>
+        <button class="go">Open the ship</button>
+        <p class="note" id="code-note" role="alert"></p>
+      </form>
+    </section>
+
+    <section class="panel" id="start" aria-label="Start">
+      <h1>aiR aiM</h1>
+      <fieldset>
+        <legend>Pick your grade</legend>
+        <label><input type="radio" name="grade" value="4" checked><span>Grade 4</span></label>
+        <label><input type="radio" name="grade" value="7"><span>Grade 7</span></label>
+      </fieldset>
+      <button class="go" id="talk" disabled>Waking Morty up...</button>
+      <p class="note" id="start-note" role="alert"></p>
+      <p class="credit">Character animation runs on Rive</p>
+    </section>
+
+    <section class="panel" id="chat" aria-label="Conversation">
+      <p id="caption" class="caption" aria-live="polite"></p>
+      <p id="heard" class="heard"></p>
+      <dl id="fix" class="fix" hidden>
+        <div><dt>You said</dt><dd id="fix-old"></dd></div>
+        <div><dt>Better way</dt><dd id="fix-new"></dd></div>
+        <p id="fix-why"></p>
+      </dl>
+      <p id="note" class="note" role="alert"></p>
+      <div class="controls">
+        <button id="replay" class="small">Replay</button>
+        <button id="mic" class="mic" aria-label="Talk">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>
+          <span id="mic-text">Talk</span>
+        </button>
+        <button id="slow" class="small" aria-pressed="false">Slower</button>
+      </div>
+      <form id="type-form">
+        <label for="typed" class="hidden-label">Type to Morty</label>
+        <input id="typed" maxlength="300" autocomplete="off" placeholder="Or type here">
+        <button class="small">Send</button>
+      </form>
+      <button id="leave" class="link">Start over</button>
+      <p id="mock" class="credit" hidden></p>
+    </section>
+  </main>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

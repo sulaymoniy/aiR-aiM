@@ -1,0 +1,32 @@
+import type { Correction, Emotion } from "../shared/types.ts";
+
+export type Draft = { reply: string; emotion: Emotion; correction: Correction | null };
+
+const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, "").replace(/\s+/g, " ").trim();
+
+/** Removes anything that should not be spoken, and enforces the correction rules. */
+export function tidy(draft: Draft): Draft {
+  const reply = draft.reply
+    .replace(/\*[^*]*\*|\[[^\]]*\]|\([^)]*\)|<[^>]*>/g, " ")
+    .replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, "")
+    .replace(/\s+/g, " ").trim().slice(0, 600);
+  // A "correction" that only changes punctuation or capitals is not a real one.
+  const c = draft.correction;
+  const correction = c && plain(c.original) && plain(c.corrected) && plain(c.original) !== plain(c.corrected) ? c : null;
+  const emotion = correction && (draft.emotion === "annoyed" || draft.emotion === "bored") ? "curious" : draft.emotion;
+  return { reply, emotion, correction };
+}
+
+/** Splits a reply so the first sentence can start playing while the rest loads. */
+export function splitSpeech(reply: string): string[] {
+  const parts: string[] = [];
+  for (const s of reply.match(/[^.!?]+(?:[.!?]+["'”’]?|$)/g) ?? [reply]) {
+    const last = parts.at(-1);
+    if (last !== undefined && (last.length < 30 || parts.length === 3)) parts[parts.length - 1] = `${last} ${s.trim()}`;
+    else if (s.trim()) parts.push(s.trim());
+  }
+  return parts;
+}
+
+const VOICE_TAGS: Partial<Record<Emotion, string>> = { happy: "[happy]", curious: "[curious]", surprised: "[excited]" };
+export const withVoice = (text: string, emotion: Emotion) => [VOICE_TAGS[emotion], text].filter(Boolean).join(" ");

@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import type { AddressInfo } from "node:net";
+import { after, test } from "node:test";
+import { createApp } from "../src/server/app.ts";
+import { loadConfig } from "../src/server/config.ts";
+import type { Turn } from "../src/shared/types.ts";
+
+const servers: { close(): void }[] = [];
+after(() => servers.forEach((s) => s.close()));
+async function start(env: Record<string, string> = {}, overrides = {}) {
+  const server = createApp(loadConfig({ FAMILY_ACCESS_CODE: "testing1", ...env }), overrides).listen(0, "127.0.0.1");
+  await new Promise((r) => server.once("listening", r));
+  servers.push(server);
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  let cookie = "";
+  const post = (path: string, body: unknown) => fetch(url + path, { method: "POST", headers: { "Content-Type": "application/json", cookie }, body: JSON.stringify(body) });
+  const login = async (code = "testing1") => { const r = await post("/api/login", { code }); cookie = r.headers.get("set-cookie")?.split(";")[0] ?? ""; return r; };
+  return { url, post, login, cookie: () => cookie };
+}
+const said = (content: string) => ({ grade: "4", messages: [{ role: "assistant", content: "Hi! What did you do?" }, { role: "user", content }] });
+
+test("strangers are locked out of everything that costs money", async () => {
+  const s = await start();
+  assert.equal((await fetch(`${s.url}/health`)).status, 200);
+  for (const path of ["/api/chat", "/api/speech", "/api/listen"]) assert.equal((await s.post(path, {})).status, 401, path);
+  assert.equal((await fetch(`${s.url}/morty.riv`)).status, 401);
+  assert.equal((await s.login("nope")).status, 401);
+});
+test("a mistake gets a correction, a correct sentence does not (mock)", async () => {
+  const s = await start();
+  await s.login();
+  const wrong = (await (await s.post("/api/chat", said("Yesterday I goed to park"))).json()) as Turn;
+  assert.equal(wrong.correction?.corrected, "Yesterday I went to the park");
+  const right = (await (await s.post("/api/chat", said("Yesterday I went to the park"))).json()) as Turn;
+  assert.equal(right.correction, null);
+  const audio = await s.post("/api/speech", { token: right.speech[0] });
+  assert.equal(audio.headers.get("content-type"), "audio/wav");
+  assert.equal((await s.post("/api/speech", { token: "made.up" })).status, 400);
+});
+test("bad input is refused", async () => {
+  const s = await start();
+  await s.login();
+  assert.equal((await s.post("/api/chat", said("x".repeat(401)))).status, 400);
+  assert.equal((await s.post("/api/chat", { grade: "9", messages: [] })).status, 400);
+  assert.equal((await s.post("/api/chat", said("x".repeat(60_000)))).status, 413);
+});
+test("limits work", async () => {
+  const s = await start({ DAILY_TURN_LIMIT: "1" });
+  await s.login();
+  assert.equal((await s.post("/api/chat", said("hello"))).status, 200);
+  assert.deepEqual(await (await s.post("/api/chat", said("hello"))).json(), { error: "daily_limit" });
+  for (let i = 0; i < 9; i++) await s.login("nope");
+  assert.equal((await s.login("nope")).status, 429);
+});
+test("an error status from the AI service is reported as our problem, and logged", async () => {
+  const logs: string[] = [];
+  const original = console.error;
+  console.error = (...a) => { logs.push(a.join(" ")); };
+  try {
+    const s = await start({}, { think: async () => { throw Object.assign(new Error("x"), { status: 401, type: "authentication_error" }); } });
+    await s.login();
+    assert.equal((await s.post("/api/chat", said("hi"))).status, 502);
+    assert.match(logs.join(), /401/);
+  } finally { console.error = original; }
+});
+test("a failed AI call gives a safe error and logs nothing private", async () => {
+  const logs: string[] = [];
+  const original = console.error;
+  console.error = (...a) => { logs.push(a.join(" ")); };
+  try {
+    const s = await start({}, { think: async () => { throw new Error("secret-ish: child said banana"); } });
+    await s.login();
+    const r = await s.post("/api/chat", said("banana"));
+    assert.equal(r.status, 502);
+    assert.deepEqual(await r.json(), { error: "upstream" });
+    assert.ok(!logs.join().includes("banana"));
+  } finally { console.error = original; }
+});

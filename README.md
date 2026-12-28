@@ -1,0 +1,61 @@
+# aiR aiM
+
+A private family web app for practicing spoken English with an animated Morty.
+One Node.js service serves the page and the API. Nothing the children say is saved on the server.
+
+## Run it on your computer
+
+1. Install [Node.js](https://nodejs.org) 22 or newer.
+2. Open a terminal in this folder and run `npm install`.
+3. Copy `.env.example` to `.env`, open `.env` in a text editor and fill in your values. Never share or commit this file.
+4. Run `npm run dev` and open http://localhost:3000.
+
+Missing keys are fine: the app uses practice replies and a sample voice and says "Test mode" on screen.
+`npm run dev` reads keys only from `.env`, never from Windows settings.
+
+| Setting | What it is |
+|---|---|
+| `ANTHROPIC_API_KEY` | Claude key, writes Morty's replies |
+| `FISH_AUDIO_API_KEY` | Fish Audio key, used for both listening and speaking |
+| `FISH_AUDIO_VOICE_ID` | The Fish Audio voice to speak with |
+| `FAMILY_ACCESS_CODE` | Code your family types once per device. Required online, 6 or more characters |
+| `DAILY_TURN_LIMIT` | Optional. Most chat turns per day for everyone together (300) |
+| `ANTHROPIC_MODEL` | Optional. Defaults to `claude-haiku-5-5` |
+| `FISH_AUDIO_TTS_MODEL` | Optional. Defaults to `s3-pro`. `s3-pro-free` is free for testing, under Fish Audio's fair-use limits |
+
+Phones only allow the microphone on `https://` pages, so test phones on the Railway address.
+
+## Put it on Railway
+
+1. Push this folder to a **private** GitHub repository. Check that `.env` and the Fish Audio `.txt` files are not in it.
+2. On [railway.com](https://railway.com), create a project, choose to deploy from GitHub, and pick the repository.
+3. Open the service's **Variables** and add the first four settings above. Railway sets `PORT` itself.
+4. Open **Settings > Networking > Public Networking** and choose **Generate Domain**.
+5. Open the address, type the family code, and talk. `/health` should show `{"ok":true}`.
+
+`railway.json` already holds the build, start and health check settings. Keep one replica, because the limits are counted in memory and reset on restart. Also set a spending limit in the Anthropic Console and in Fish Audio.
+
+## Commands
+
+| Command | Use |
+|---|---|
+| `npm run dev` | Build and run locally |
+| `npm test` | Run the tests. No paid calls |
+| `npm run typecheck` | Check the TypeScript |
+| `npm run lab` | Rive test page at http://localhost:4100 |
+| `npm run build`, `npm start` | What Railway runs |
+
+## The Rive file
+
+The 16 animations in `morty.riv` have no names, so the app uses their numbers, all listed at the top of `src/web/rig.ts`.
+Animation 2 is a strip of mouths, 0.25 seconds each, and includes the smile. If you add or move artwork, change the numbers there.
+
+## Privacy
+
+Audio goes to Fish Audio to become text. The text goes to Anthropic for a reply, and the reply goes to Fish Audio to become speech. Those companies have their own data policies. The conversation lives only in the open browser tab. The browser also remembers Morty's last 8 opening lines, so he doesn't repeat them.
+
+## If something is wrong
+
+- **Microphone blocked:** allow it for the site in the browser settings, then reload.
+- **No sound on iPhone:** turn the volume up and turn silent mode off.
+- **"Something went wrong on the ship":** check the Railway logs. They show the kind of error, never the conversation.

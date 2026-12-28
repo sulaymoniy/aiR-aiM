@@ -1,0 +1,4 @@
+{ "version": "0.0.1", "configurations": [
+  { "name": "lab", "runtimeExecutable": "npm", "runtimeArgs": ["run", "lab"], "port": 4100 },
+  { "name": "app", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 3000 }
+] }

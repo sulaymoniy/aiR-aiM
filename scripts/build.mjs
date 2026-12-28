@@ -1,0 +1,21 @@
+// Bundles the server and the browser code into dist/.
+import { build } from "esbuild";
+import { cp, mkdir, rm } from "node:fs/promises";
+
+await rm("dist", { recursive: true, force: true });
+await mkdir("dist/public", { recursive: true });
+await mkdir("dist/lab", { recursive: true });
+
+const web = { bundle: true, format: "esm", target: ["es2020", "safari15"], minify: true };
+await Promise.all([
+  build({ ...web, entryPoints: ["src/web/app.ts"], outdir: "dist/public" }),
+  build({ ...web, target: "es2022", entryPoints: ["src/web/lab.ts"], outdir: "dist/lab" }),
+  build({ entryPoints: ["src/server/index.ts"], outdir: "dist/server", bundle: true, platform: "node", format: "esm", target: "node22", packages: "external" }),
+  cp("src/web/index.html", "dist/public/index.html"),
+  cp("src/web/style.css", "dist/public/style.css"),
+  cp("src/web/lab.html", "dist/lab/lab.html"),
+  cp("node_modules/@rive-app/canvas-advanced/rive.wasm", "dist/public/rive.wasm"),
+  cp("node_modules/@rive-app/canvas-advanced/rive_fallback.wasm", "dist/public/rive_fallback.wasm"),
+  cp("morty.riv", "dist/morty.riv"),
+]);
+console.log("Build finished.");

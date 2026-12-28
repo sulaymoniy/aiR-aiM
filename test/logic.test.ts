@@ -1,0 +1,57 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { splitSpeech, tidy } from "../src/server/reply.ts";
+import { createDailyLimit, createSigner } from "../src/server/security.ts";
+import { loadConfig } from "../src/server/config.ts";
+import { createMouth } from "../src/web/mouth.ts";
+
+test("mouth opens for sound, is closed for silence, and closes on stop", () => {
+  const m = createMouth();
+  const run = (level: number, seconds: number) => { let s = ""; for (let t = 0; t < seconds; t += 1 / 60) s = m.update(level, 0.1, 1 / 60); return s; };
+  assert.equal(run(0, 0.5), "closed");
+  assert.equal(run(0.2, 0.3), "wide");
+  assert.equal(run(0, 0.4), "closed");
+  run(0.2, 0.3); m.stop();
+  assert.equal(m.update(0, 0, 1 / 60), "closed");
+});
+test("mouth does not flicker", () => {
+  const m = createMouth();
+  let changes = 0, prev = "closed";
+  for (let i = 0; i < 60; i++) { const s = m.update(i % 2 ? 0.2 : 0.02, 0.1, 1 / 60); if (s !== prev) changes++; prev = s; }
+  assert.ok(changes <= 14, `${changes} changes in a second`);
+});
+test("punctuation-only corrections are dropped, real ones kept without an angry face", () => {
+  const base = { reply: "Hi *waves* there 😀 [laughs]!", emotion: "annoyed" as const };
+  assert.equal(tidy({ ...base, correction: { original: "i like dogs", corrected: "I like dogs.", reason: "" } }).correction, null);
+  const real = tidy({ ...base, correction: { original: "I goed", corrected: "I went", reason: "past" } });
+  assert.equal(real.emotion, "curious");
+  assert.equal(real.correction?.corrected, "I went");
+  assert.equal(real.reply, "Hi there !");
+});
+test("speech pieces keep every word", () => {
+  const text = "Whoa! You went to the zoo? Quick thing: we say \"I went\", not \"I goed\". Tons of people mix that up. So, what animal was the coolest?";
+  const parts = splitSpeech(text);
+  assert.equal(parts.join(" "), text);
+  assert.ok(parts.length <= 3);
+  assert.deepEqual(splitSpeech("no punctuation"), ["no punctuation"]);
+});
+test("signed tokens reject tampering and the wrong kind", () => {
+  const s = createSigner(loadConfig({ FAMILY_ACCESS_CODE: "testing1" }));
+  assert.equal(s.readSpeech(s.speech("héllo")), "héllo");
+  assert.equal(s.readSpeech(s.session()), null);
+  assert.equal(s.isSession(s.speech("x")), false);
+  assert.equal(s.isSession(`${s.session()}x`), false);
+  assert.equal(s.isSession("junk"), false);
+});
+test("settings: placeholders count as missing, production needs a code", () => {
+  assert.equal(loadConfig({ ANTHROPIC_API_KEY: "your_key_here" }).anthropicKey, undefined);
+  assert.throws(() => loadConfig({ NODE_ENV: "production" }), /FAMILY_ACCESS_CODE/);
+  assert.throws(() => loadConfig({ FISH_AUDIO_TTS_MODEL: "s3-porr" }), /FISH_AUDIO_TTS_MODEL/);
+});
+test("daily limit resets the next day", () => {
+  let now = new Date("2026-01-01T10:00:00Z");
+  const take = createDailyLimit(1, () => now);
+  assert.equal(take(), true); assert.equal(take(), false);
+  now = new Date("2026-01-02T10:00:00Z");
+  assert.equal(take(), true);
+});
