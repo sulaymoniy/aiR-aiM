@@ -1,6 +1,6 @@
 # aiR aiM
 
-A private family web app for practicing spoken English with an animated Morty.
+A family web app for practicing spoken English with an animated Morty.
 One Node.js service serves the page and the API. Nothing the children say is saved on the server.
 
 ## Run it on your computer
@@ -18,8 +18,8 @@ Missing keys are fine: the app uses practice replies and a sample voice and says
 | `ANTHROPIC_API_KEY` | Claude key, writes Morty's replies |
 | `FISH_AUDIO_API_KEY` | Fish Audio key, used for both listening and speaking |
 | `FISH_AUDIO_VOICE_ID` | The Fish Audio voice to speak with |
-| `FAMILY_ACCESS_CODE` | Code your family types once per device. Required online, 6 or more characters |
-| `DAILY_TURN_LIMIT` | Optional. Most chat turns per day for everyone together (300) |
+| `FAMILY_ACCESS_CODE` | Optional. A code people type once per device, 6 or more characters. Without it, **anyone with the link can use the app and spend your credits** |
+| `DAILY_TURN_LIMIT` | Optional. Most chat turns per day for everyone together (100, or 300 with a family code) |
 | `ANTHROPIC_MODEL` | Optional. Defaults to `claude-haiku-5-5` |
 | `FISH_AUDIO_TTS_MODEL` | Optional. Defaults to `s3-pro`. `s3-pro-free` is free for testing, under Fish Audio's fair-use limits |
 
@@ -27,11 +27,11 @@ Phones only allow the microphone on `https://` pages, so test phones on the Rail
 
 ## Put it on Railway
 
-1. Push this folder to a **private** GitHub repository. Check that `.env` and the Fish Audio `.txt` files are not in it.
+1. Push this folder to a GitHub repository. Check that `.env` and the Fish Audio `.txt` files are not in it.
 2. On [railway.com](https://railway.com), create a project, choose to deploy from GitHub, and pick the repository.
-3. Open the service's **Variables** and add the first four settings above. Railway sets `PORT` itself.
+3. Open the service's **Variables** and add the first three settings above, plus `FAMILY_ACCESS_CODE` if you want one. Railway sets `PORT` itself.
 4. Open **Settings > Networking > Public Networking** and choose **Generate Domain**.
-5. Open the address, type the family code, and talk. `/health` should show `{"ok":true}`.
+5. Open the address and talk. `/health` should show `{"ok":true}`.
 
 `railway.json` already holds the build, start and health check settings. Keep one replica, because the limits are counted in memory and reset on restart. Also set a spending limit in the Anthropic Console and in Fish Audio.
 

@@ -48,9 +48,11 @@ test("signed tokens reject tampering and the wrong kind", () => {
   assert.equal(s.isSession(`${s.session()}x`), false);
   assert.equal(s.isSession("junk"), false);
 });
-test("settings: placeholders count as missing, production needs a code", () => {
+test("settings: placeholders count as missing, the code is optional but not short", () => {
   assert.equal(loadConfig({ ANTHROPIC_API_KEY: "your_key_here" }).anthropicKey, undefined);
-  assert.throws(() => loadConfig({ NODE_ENV: "production" }), /FAMILY_ACCESS_CODE/);
+  assert.equal(loadConfig({ NODE_ENV: "production" }).dailyTurns, 100);
+  assert.equal(loadConfig({ NODE_ENV: "production", FAMILY_ACCESS_CODE: "testing1" }).dailyTurns, 300);
+  assert.throws(() => loadConfig({ NODE_ENV: "production", FAMILY_ACCESS_CODE: "abc" }), /FAMILY_ACCESS_CODE/);
   assert.throws(() => loadConfig({ FISH_AUDIO_TTS_MODEL: "s3-porr" }), /FISH_AUDIO_TTS_MODEL/);
 });
 test("daily limit resets the next day", () => {
