@@ -3,19 +3,21 @@ import type { Emotion } from "../shared/types.ts";
 
 export type Gesture = "wave" | "raise" | "scratch";
 
-/** Neutral (also used for serious moments) and annoyed keep his hands still. */
+/** Neutral (also used for serious moments, which never have a correction) and annoyed keep his hands still. */
 const FITS: Record<Emotion, Gesture[]> = {
   neutral: [], annoyed: [], happy: ["raise", "wave"], surprised: ["raise", "wave"], curious: ["scratch", "raise"], bored: ["scratch"],
 };
-const STILL_SHARE = 0.3; // about 1 reply in 3 has no gesture
+const STILL_SHARE = 0.25; // with the neutral replies, about 1 reply in 3 has no gesture
 
 export function createGestures(random: () => number = Math.random) {
   let last: Gesture | null = null;
+  let rested = false;
   return {
     pick(reply: { emotion: Emotion; opener: boolean; correcting: boolean }): Gesture | null {
-      const fits: Gesture[] = reply.emotion === "neutral" ? [] : reply.opener ? ["wave"] : reply.correcting ? ["raise", "scratch"] : FITS[reply.emotion];
+      const fits: Gesture[] = reply.opener ? ["wave"] : reply.correcting ? ["raise", "scratch"] : FITS[reply.emotion];
       const options = fits.filter((g) => g !== last);
-      if (!options.length || (!reply.opener && random() < STILL_SHARE)) return null;
+      if (!options.length || (!reply.opener && !rested && random() < STILL_SHARE)) { rested = true; return null; }
+      rested = false;
       last = options[Math.floor(random() * options.length)]!;
       return last;
     },

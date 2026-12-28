@@ -39,15 +39,15 @@ test("the 'everybody does it' line can be removed without losing the correction"
   for (const s of ["Tons of people do that.", "Everybody does that.", "It's totally normal.", "That's a common mistake."]) assert.ok(hasReassurance(s), s);
   for (const s of ["We say she doesn't, not she don't.", "What do you like most?", "People were at the park?"]) assert.ok(!hasReassurance(s), s);
 });
-test("gestures fit, never repeat in a row, and rest about 1 reply in 3", () => {
+test("gestures fit, never repeat in a row, and never stay still twice in a row by chance", () => {
   const g = createGestures();
   assert.equal(g.pick({ emotion: "happy", opener: true, correcting: false }), "wave");
-  let last: string | null = "wave", still = 0;
+  let last: string | null = "wave", still = 0, inARow = 0;
   for (let i = 0; i < 3000; i++) {
     const got = g.pick({ emotion: i % 2 ? "happy" : "curious", opener: false, correcting: i % 4 === 0 });
-    if (got) { assert.notEqual(got, last); last = got; } else still++;
+    if (got) { assert.notEqual(got, last); last = got; inARow = 0; } else { still++; assert.ok(++inARow < 2); }
   }
-  assert.ok(still > 750 && still < 1200, String(still));
+  assert.ok(still > 450 && still < 750, String(still));
   assert.equal(g.pick({ emotion: "neutral", opener: false, correcting: false }), null);
 });
 test("speech pieces keep every word", () => {

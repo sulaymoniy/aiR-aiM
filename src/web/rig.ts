@@ -9,7 +9,7 @@ import type { Shape } from "./mouth.ts";
  *
  *  0  breathing, 1.83 s out and then back. It also lowers the arm: the artwork itself
  *     rests with a hand on the head, so this one must be applied first in every frame.
- *  1  three full blinks (the middle one runs from 1.37 s to 1.75 s)
+ *  1  three full blinks, which also lower the arm (the middle one runs from 1.37 s to 1.75 s)
  *  2  raises a hand and scratches the head (hand visible from 0.5 s to 2.58 s)
  *  3  raises a hand and waves (hand visible from 0.3 s to the end at 1 s; it dips
  *     first, so the app starts at 0.7 s)
@@ -131,11 +131,11 @@ export async function createRig(canvas: HTMLCanvasElement): Promise<Rig> {
     }
     reach = Math.max(0, Math.min(1, reach + (hand && hand.end - hand.at > ARM_FADE_SECONDS ? dt : -dt) / 0.5));
 
-    // Later layers win: breathing, hand, face, mouth.
+    // Later layers win: breathing, face, hand, mouth. The hand must come after the
+    // blink, because the blink animation also holds the arm down.
     const breath = idle % (BREATH.seconds * 2);
     const breathe = () => apply({ animation: BREATH.animation, time: Math.min(breath, BREATH.seconds * 2 - breath) });
     breathe();
-    if (hand && handShown > 0) apply({ animation: HANDS[hand.gesture].animation, time: handTime(HANDS[hand.gesture].steps, hand.at) });
 
     const look = FACES[emotion];
     if (emotion === "bored" || emotion === "annoyed") apply(look.face, blend);
@@ -168,6 +168,7 @@ export async function createRig(canvas: HTMLCanvasElement): Promise<Rig> {
       }
       apply({ animation: BLINK.animation, time: lids });
     }
+    if (hand && handShown > 0) apply({ animation: HANDS[hand.gesture].animation, time: handTime(HANDS[hand.gesture].steps, hand.at) });
     apply(shape === null ? look.rest : MOUTHS[shape]);
     stage.artboard.advance(dt);
 
