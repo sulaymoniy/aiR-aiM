@@ -1,6 +1,6 @@
 # aiR aiM
 
-A family web app for practicing spoken English with an animated Morty.
+A family web app for practicing spoken English with an animated character: Morty or Rick.
 One Node.js service serves the page and the API. Nothing the children say is saved on the server.
 
 ## Run it on your computer
@@ -15,10 +15,10 @@ Missing keys are fine: the app uses practice replies and a sample voice and says
 
 | Setting | What it is |
 |---|---|
-| `ANTHROPIC_API_KEY` | Claude key, writes Morty's replies |
+| `ANTHROPIC_API_KEY` | Claude key, writes the replies |
 | `FISH_AUDIO_API_KEY` | Fish Audio key, used for both listening and speaking |
 | `FISH_AUDIO_VOICE_ID` | Morty's Fish Audio voice |
-| `FISH_AUDIO_RICK_VOICE_ID` | Optional. Rick's Fish Audio voice. Rick can talk on the server, but he is not on the page until his Rive file is animated |
+| `FISH_AUDIO_RICK_VOICE_ID` | Optional. Rick's Fish Audio voice. Without it the page only offers Morty |
 | `FAMILY_ACCESS_CODE` | Optional. A code people type once per device, 6 or more characters. Without it, **anyone with the link can use the app and spend your credits** |
 | `DAILY_TURN_LIMIT` | Optional. Most chat turns per day for everyone together (100, or 300 with a family code) |
 | `ANTHROPIC_MODEL` | Optional. Defaults to `claude-haiku-5-5` |
@@ -46,10 +46,12 @@ Phones only allow the microphone on `https://` pages, so test phones on the Rail
 | `npm run lab` | Rive test page at http://localhost:4100 |
 | `npm run build`, `npm start` | What Railway runs |
 
-## The Rive file
+## The Rive files
 
-The 20 animations in `morty_complete.riv` have no names, so the app uses their numbers, all listed at the top of `src/web/rig.ts`.
+The 20 animations in `morty_complete.riv` have no names, so the app uses their numbers, all listed at the top of `src/web/morty.ts`.
 Animation 0 is breathing and always runs, 1 is blinking, 2 scratches the head and 3 waves. Animation 6 is a strip of mouths, 0.25 seconds each, and includes the smile. If you add or move artwork, change the numbers there.
+
+The 17 animations in `rick_complete.riv` work the same way and are listed in `src/web/rick.ts`. His resting mouth is the smile, because the artwork itself rests on a drooling one.
 
 The browser chooses hand movements by itself in `src/web/gesture.ts`, so they cost nothing: at most one per reply, never the same one twice in a row, and none in about 1 reply in 3. Devices set to reduce motion show no hand movements.
 

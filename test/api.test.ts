@@ -63,6 +63,8 @@ test("each character speaks with their own voice", async () => {
     }
     assert.deepEqual(voices, ["morty-voice", "rick-voice"]);
     const noRick = await start(keys);
+    const offers = async (url: string) => ((await (await realFetch(`${url}/api/session`)).json()) as { rick: boolean }).rick;
+    assert.deepEqual([await offers(s.url), await offers(noRick.url)], [true, false]);
     assert.equal((await noRick.post("/api/chat", { ...said("hello"), who: "rick" })).status, 400);
   } finally { globalThis.fetch = realFetch; }
 });

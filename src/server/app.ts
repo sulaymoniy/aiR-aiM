@@ -59,12 +59,13 @@ export function createApp(config: Config, overrides: { think?: Think } = {}) {
     else res.status(401).json({ error: "locked" });
   };
   const json = express.json({ limit: "40kb" });
+  const hasRick = !fish || Boolean(config.rickVoiceId);
   const noStore: RequestHandler = (_req, res, next) => { res.set("Cache-Control", "no-store"); next(); };
   app.use("/api", noStore);
 
   app.get("/api/session", (req, res) => {
     const open = allowed(req.headers.cookie);
-    res.json({ open, ...(open && { mockChat: think === mockThink, mockVoice: !fish }) });
+    res.json({ open, ...(open && { rick: hasRick, mockChat: think === mockThink, mockVoice: !fish }) });
   });
   app.post("/api/login", limit(10, 15), json, (req, res) => {
     const code: unknown = req.body?.code;
@@ -80,7 +81,7 @@ export function createApp(config: Config, overrides: { think?: Think } = {}) {
     const body = ChatBody.safeParse(req.body);
     if (!body.success) { res.status(400).json({ error: "bad_message" }); return; }
     const { who } = body.data;
-    if (who === "rick" && fish && !config.rickVoiceId) { res.status(400).json({ error: "bad_message" }); return; }
+    if (who === "rick" && !hasRick) { res.status(400).json({ error: "bad_message" }); return; }
     if (!takeDaily()) { res.status(429).json({ error: "daily_limit" }); return; }
     const draft = tidy(await think(body.data));
     if (!draft.reply) throw new Error("Empty reply");
@@ -110,7 +111,8 @@ export function createApp(config: Config, overrides: { think?: Think } = {}) {
   });
   app.use("/api", (_req, res) => { res.status(404).json({ error: "not_found" }); });
 
-  app.get("/morty_complete.riv", family, (_req, res) => { res.set("Cache-Control", "private, max-age=3600").type("application/octet-stream").sendFile(`${root}/dist/morty_complete.riv`); });
+  for (const file of ["morty_complete.riv", "rick_complete.riv"])
+    app.get(`/${file}`, family, (_req, res) => { res.set("Cache-Control", "private, max-age=3600").type("application/octet-stream").sendFile(`${root}/dist/${file}`); });
   app.use(express.static(`${root}/dist/public`, { maxAge: 0 }));
 
   const onError: ErrorRequestHandler = (err, req, res, _next) => {

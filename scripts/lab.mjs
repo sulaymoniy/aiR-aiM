@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 const files = {
   "/": ["dist/lab/lab.html", "text/html"], "/lab.js": ["dist/lab/lab.js", "text/javascript"],
   "/rive.wasm": ["dist/public/rive.wasm", "application/wasm"], "/rive_fallback.wasm": ["dist/public/rive_fallback.wasm", "application/wasm"],
-  "/morty_complete.riv": ["morty_complete.riv", "application/octet-stream"], "/rick.riv": ["rick.riv", "application/octet-stream"],
+  "/morty_complete.riv": ["morty_complete.riv", "application/octet-stream"], "/rick_complete.riv": ["rick_complete.riv", "application/octet-stream"],
 };
 createServer(async (req, res) => {
   const f = files[req.url.split("?")[0]];

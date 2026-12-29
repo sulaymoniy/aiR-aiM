@@ -17,5 +17,6 @@ await Promise.all([
   cp("node_modules/@rive-app/canvas-advanced/rive.wasm", "dist/public/rive.wasm"),
   cp("node_modules/@rive-app/canvas-advanced/rive_fallback.wasm", "dist/public/rive_fallback.wasm"),
   cp("morty_complete.riv", "dist/morty_complete.riv"),
+  cp("rick_complete.riv", "dist/rick_complete.riv"),
 ]);
 console.log("Build finished.");

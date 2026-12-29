@@ -1,42 +1,44 @@
-import type { ChatMessage, Grade, Turn } from "../shared/types.ts";
+import type { Character, ChatMessage, Grade, Turn } from "../shared/types.ts";
 import { createGestures, type Gesture } from "./gesture.ts";
 import { createRig, type Rig } from "./rig.ts";
 import { createSpeaker, record, type Recording, type Speaker } from "./voice.ts";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const el = {
-  canvas: $<HTMLCanvasElement>("morty"), status: $("status"), code: $<HTMLInputElement>("code"), codeNote: $("code-note"),
+  canvas: $<HTMLCanvasElement>("stage"), status: $("status"), code: $<HTMLInputElement>("code"), codeNote: $("code-note"),
   talk: $<HTMLButtonElement>("talk"), startNote: $("start-note"), caption: $("caption"), heard: $("heard"), note: $("note"),
   fix: $("fix"), fixOld: $("fix-old"), fixNew: $("fix-new"), fixWhy: $("fix-why"), replay: $<HTMLButtonElement>("replay"),
   slow: $<HTMLButtonElement>("slow"), mic: $<HTMLButtonElement>("mic"), micText: $("mic-text"), typed: $<HTMLInputElement>("typed"),
-  mock: $("mock"),
+  mock: $("mock"), who: $("who"),
 };
 
 type State = "idle" | "listening" | "thinking" | "speaking";
 const STATUS: Record<State, string> = { idle: "Tap Talk to chat", listening: "Listening", thinking: "Thinking", speaking: "Talking" };
 const MESSAGES: Record<string, string> = {
   slow_down: "Whoa, that was fast! Wait a few seconds and try again.",
-  daily_limit: "Morty is all talked out for today. Come back tomorrow!",
+  daily_limit: "NAME is all talked out for today. Come back tomorrow!",
   too_long: "That was a long one! Try saying a shorter part.",
   offline: "I can't reach the ship. Check the internet and try again.",
   no_sound: "I didn't hear anything. Tap Talk when you're ready, or type.",
   mic_blocked: "The microphone is blocked. Ask a grown-up to allow it in the browser settings, or type below.",
   mic_missing: "I can't find a microphone here. You can type below.",
-  no_voice: "Morty lost his voice for a second. You can read his words and keep going.",
+  no_voice: "NAME lost his voice for a second. You can read his words and keep going.",
   locked: "The ship locked itself. Reload the page and type the family code.",
 };
+const NAMES: Record<Character, string> = { morty: "Morty", rick: "Rick" };
 const SORRY = "Something went wrong on the ship. Please try again.";
 
 let rig: Rig;
 let speaker: Speaker | null = null;
 let state: State = "idle";
 let grade: Grade = "4";
+let who: Character = "morty";
 let messages: ChatMessage[] = [];
 let recording: Recording | null = null;
 let gestures = createGestures();
 /** The hand movement waiting for the newest reply to start playing. */
 let move: Gesture | null = null;
-/** True from Talk until End: Morty and the child take turns without more taps. */
+/** True from Talk until End: the character and the child take turns without more taps. */
 let live = false;
 /** Turns in a row when nobody spoke. After a few, the chat pauses itself. */
 let silences = 0;
@@ -59,7 +61,7 @@ function setState(next: State) {
   el.replay.disabled = next === "thinking" || !last;
 }
 const show = (screen: "locked" | "start" | "chat") => { document.body.dataset.screen = screen; setState("idle"); };
-const say = (code: string) => { el.note.textContent = code ? MESSAGES[code] ?? SORRY : ""; };
+const say = (code: string) => { el.note.textContent = code ? (MESSAGES[code] ?? SORRY).replace("NAME", NAMES[who]) : ""; };
 
 async function api(path: string, init: RequestInit = {}): Promise<Response> {
   let res: Response;
@@ -83,12 +85,13 @@ function begin(): () => boolean {
   return () => mine === run;
 }
 
+const openersKey = () => (who === "morty" ? "openers" : `openers-${who}`);
 function readOpeners(): string[] {
-  try { const v: unknown = JSON.parse(localStorage.getItem("openers") ?? "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(-8) : []; }
+  try { const v: unknown = JSON.parse(localStorage.getItem(openersKey()) ?? "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(-8) : []; }
   catch { return []; }
 }
 function saveOpener(text: string) {
-  try { localStorage.setItem("openers", JSON.stringify([...readOpeners(), text].slice(-8))); } catch { /* private mode */ }
+  try { localStorage.setItem(openersKey(), JSON.stringify([...readOpeners(), text].slice(-8))); } catch { /* private mode */ }
 }
 
 function loadAudio(token: string, slow: boolean, signal: AbortSignal): Promise<AudioBuffer> {
@@ -142,8 +145,8 @@ async function takeTurn(text: string | null, current: () => boolean) {
   el.heard.textContent = text ? `You: ${text}` : "";
   const next: ChatMessage[] = text ? [...messages, { role: "user", content: text }] : [];
   try {
-    // An even number of recent messages, so the list always starts with Morty.
-    const turn = (await (await post("/api/chat", { grade, messages: next.slice(-20), recentOpeners: readOpeners() }, abort.signal)).json()) as Turn;
+    // An even number of recent messages, so the list always starts with the character.
+    const turn = (await (await post("/api/chat", { who, grade, messages: next.slice(-20), recentOpeners: readOpeners() }, abort.signal)).json()) as Turn;
     if (!current()) return;
     messages = [...next, { role: "assistant", content: turn.reply }];
     if (!text) saveOpener(turn.reply);
@@ -211,7 +214,7 @@ el.mic.onclick = () => {
   silences = 0;
   say("");
   void speaker!.unlock().catch(() => {});
-  // If the opener failed there is no chat yet, so Morty starts again.
+  // If the opener failed there is no chat yet, so the character starts again.
   if (messages.length) void listen(); else void takeTurn(null, begin());
 };
 el.replay.onclick = () => { if (last) { const current = begin(); say(""); void speak(current); } };
@@ -256,18 +259,32 @@ $("code-form").onsubmit = async (e) => {
 document.addEventListener("visibilitychange", () => { if (document.hidden && live) end(); });
 
 async function enter() {
-  const session = (await (await api("/api/session")).json()) as { open: boolean; mockChat?: boolean; mockVoice?: boolean };
+  const session = (await (await api("/api/session")).json()) as { open: boolean; rick?: boolean; mockChat?: boolean; mockVoice?: boolean };
   if (!session.open) { show("locked"); return; }
   const parts = [session.mockChat && "practice replies", session.mockVoice && "a sample voice"].filter(Boolean);
   el.mock.hidden = !parts.length;
   el.mock.textContent = `Test mode: using ${parts.join(" and ")}`;
   show("start");
-  try {
-    rig ??= await createRig(el.canvas); // loaded once, behind the grade screen
-    rig.setEmotion("happy");
-    el.talk.disabled = false;
-    el.talk.textContent = "Talk to Morty";
-  } catch { el.startNote.textContent = "Morty couldn't load. Please reload the page."; }
+  el.who.hidden = !session.rick;
+  await wake("morty");
 }
+/** Brings a character on screen, behind the start screen. */
+async function wake(next: Character) {
+  who = next;
+  document.querySelector<HTMLInputElement>(`input[name=who][value=${next}]`)!.checked = true;
+  el.talk.disabled = true;
+  el.talk.textContent = `Waking ${NAMES[next]} up...`;
+  el.startNote.textContent = "";
+  try {
+    rig ??= await createRig(el.canvas);
+    await rig.load(next);
+    if (who !== next) return; // someone else was picked meanwhile
+    rig.setEmotion("happy");
+    el.canvas.setAttribute("aria-label", NAMES[next]);
+    el.talk.disabled = false;
+    el.talk.textContent = `Talk to ${NAMES[next]}`;
+  } catch { if (who === next) el.startNote.textContent = `${NAMES[next]} couldn't load. Please reload the page.`; }
+}
+el.who.onchange = (e) => { void wake((e.target as HTMLInputElement).value as Character); };
 enter().catch(() => { show("start"); el.startNote.textContent = MESSAGES.offline!; });
-if (new URLSearchParams(location.search).has("debug")) Object.assign(window, { rig: () => rig, morty: () => ({ ...rig.state(), state, live, turns: messages.length }) });
+if (new URLSearchParams(location.search).has("debug")) Object.assign(window, { rig: () => rig, chat: () => ({ who, ...rig.state(), state, live, turns: messages.length }) });

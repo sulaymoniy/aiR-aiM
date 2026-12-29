@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#10243d">
-  <title>aiR aiM: talk to Morty</title>
+  <title>aiR aiM: talk in English</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body data-screen="loading">
   <main class="ship">
     <div class="window">
-      <canvas id="morty" role="img" aria-label="Morty"></canvas>
+      <canvas id="stage" role="img" aria-label="Morty"></canvas>
       <p id="status" class="status" role="status"></p>
     </div>
 
@@ -27,12 +27,17 @@
 
     <section class="panel" id="start" aria-label="Start">
       <h1>aiR aiM</h1>
+      <fieldset id="who" hidden>
+        <legend>Who do you want to talk to?</legend>
+        <label><input type="radio" name="who" value="morty" checked><span>Morty</span></label>
+        <label><input type="radio" name="who" value="rick"><span>Rick</span></label>
+      </fieldset>
       <fieldset>
         <legend>Pick your grade</legend>
         <label><input type="radio" name="grade" value="4" checked><span>Grade 4</span></label>
         <label><input type="radio" name="grade" value="7"><span>Grade 7</span></label>
       </fieldset>
-      <button class="go" id="talk" disabled>Waking Morty up...</button>
+      <button class="go" id="talk" disabled>Waking up...</button>
       <p class="note" id="start-note" role="alert"></p>
       <p class="credit">Character animation runs on Rive</p>
     </section>
@@ -56,7 +61,7 @@
         <button id="slow" class="small" aria-pressed="false">Slower</button>
       </div>
       <form id="type-form">
-        <label for="typed" class="hidden-label">Type to Morty</label>
+        <label for="typed" class="hidden-label">Type a message</label>
         <input id="typed" maxlength="300" autocomplete="off" placeholder="Or type here">
         <button class="small">Send</button>
       </form>
