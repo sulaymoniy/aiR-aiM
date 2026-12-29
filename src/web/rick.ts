@@ -10,11 +10,12 @@ import type { Pose, Puppet } from "./puppet.ts";
  *  3  waves: hand up at 0.38 s and 0.56 s, out at 0.46 s. Its first moment puts the arm down.
  *  4  half-closed eyes (bored)                 5  lowered brow (looks angry, so not used)
  *  6  raised brow (surprised)                  7  narrow eyes, one brow up (skeptical)
- *  8  narrow eyes looking to the side; the only one that moves the pupils
+ *  8  narrow eyes looking to the side; the only one that moves the pupils, and
+ *     nothing in the file moves them back, so the app undoes it by applying it in reverse
  *  9-14 single mouths, already in strip 15, so not used
  * 15  strip of mouths: smile 0.13, wide 0.52, tongue 0.85, big 1.17, half 1.5, teeth 1.82, o 2.15,
  *     frown 2.47, green drool 2.86. The artwork itself rests on the drool, so always set a mouth.
- * 16  three full blinks (the middle one runs from 1.9 s to 2.4 s); also centers the pupils
+ * 16  three full blinks (the middle one runs from 1.9 s to 2.4 s); does not touch the pupils
  */
 const mouth = (time: number): Pose => ({ animation: 15, time });
 const SMILE = mouth(0.13);
@@ -22,15 +23,17 @@ const EYES_OPEN: Pose = { animation: 16, time: 0 };
 const SIDE_EYE: Pose = { animation: 8, time: 0 };
 const FACES: Partial<Record<Emotion, Pose>> = {
   curious: { animation: 7, time: 0 }, surprised: { animation: 6, time: 0 }, bored: { animation: 4, time: 0 },
+  annoyed: { animation: 4, time: 0 },
 };
 /** The narrower the eyes already are, the less of the blink is needed. */
 const BLINK: Record<Emotion, [number, number]> = {
-  neutral: [1.9, 2.4], happy: [1.9, 2.4], surprised: [1.9, 2.4], curious: [2.03, 2.24], bored: [1.98, 2.27], annoyed: [2.06, 2.19],
+  neutral: [1.9, 2.4], happy: [1.9, 2.4], surprised: [1.9, 2.4], curious: [2.03, 2.24], bored: [1.98, 2.27], annoyed: [1.98, 2.27],
 };
 
 export function createRick(): Puppet {
   let nextBlink = 3;
   let blink = -1;
+  /** Where the pupils are: 0 straight ahead, above 0 to one side, below 0 to the other. */
   let gaze = 0;
   let side = 0;
   let lookFor = 1.5;
@@ -39,32 +42,33 @@ export function createRick(): Puppet {
     breath: (idle) => ({ animation: 0, time: (idle * 0.4) % 1 }),
     armDown: () => ({ animation: 3, time: 0 }),
     face(apply, { emotion, blend, dt, idle, shape, calm }) {
+      // Now and then a quick look to either side, then back at the child. Never on the
+      // neutral face, which is also the one for serious moments.
+      lookFor -= dt;
+      if (lookFor <= 0) {
+        const size = (shape === null ? 0.35 : 0.22) + Math.random() * 0.1;
+        side = side || calm || emotion === "neutral" ? 0 : Math.random() < 0.5 ? size : -size * 0.7;
+        lookFor = side ? 0.5 + Math.random() * 0.5 : (shape === null ? 2 : 3) + Math.random() * 3;
+      }
+      // Pupils stay where they were put, so move them only by the difference. This also
+      // changes the lids, which is why the open eyes and the face come after it.
+      const before = gaze;
+      gaze += (side - gaze) * (1 - Math.exp(-dt / 0.07));
+      if (Math.abs(side - gaze) < 0.002) gaze = side;
+      if (gaze !== before) apply(SIDE_EYE, (gaze - before) / (1 - before));
       apply(EYES_OPEN);
       const face = FACES[emotion];
       if (face) apply(face, blend);
-      // Now and then a sly look to the side, then back at the child. Never on the neutral
-      // face, which is also the one for serious moments.
-      lookFor -= dt;
-      if (lookFor <= 0) {
-        side = side || calm || emotion === "neutral" ? 0 : emotion === "curious" ? 0.6 + Math.random() * 0.4 : shape === null ? 0.6 : 0.4;
-        lookFor = side ? 0.5 + Math.random() * 0.5 : (shape === null ? 2 : 3) + Math.random() * 3;
-      }
-      const target = emotion === "annoyed" ? 1 : side;
-      gaze += (target - gaze) * (1 - Math.exp(-dt / 0.07));
-      if (gaze > 0.01) apply(SIDE_EYE, gaze);
       if (calm) return;
       const [from, to] = BLINK[emotion];
-      if (blink < 0 && idle > nextBlink && (side === 0 && gaze < 0.02)) blink = 0;
+      if (blink < 0 && idle > nextBlink && side === 0 && gaze === 0) blink = 0;
       if (blink >= 0) {
         blink += dt;
         if (from + blink >= to) { blink = -1; nextBlink = idle + 2 + Math.random() * 4; }
         else apply({ animation: 16, time: from + blink });
       }
     },
-    reset(apply) {
-      apply(SIDE_EYE); // moves the pupils a hair, so do it at the start instead of at the first glance
-      blink = -1; gaze = side = 0; lookFor = 0.8 + Math.random();
-    },
+    reset() { blink = -1; gaze = side = 0; lookFor = 0.8 + Math.random(); }, // the fresh artwork looks straight ahead
     gaze: () => gaze,
     mouths: { closed: SMILE, o: mouth(2.15), teeth: mouth(1.82), mid: mouth(0.85), wide: mouth(0.52) },
     rest: { neutral: SMILE, happy: SMILE, curious: SMILE, surprised: SMILE, bored: SMILE, annoyed: SMILE },
