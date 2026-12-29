@@ -4,7 +4,7 @@ import { z } from "zod";
 import { EMOTIONS, type Character, type ChatMessage, type Grade } from "../shared/types.ts";
 import type { Config } from "./config.ts";
 import { openerRequest, pickTopic, systemPrompt } from "./prompt.ts";
-import { hasReassurance, isAboutLatest, withoutReassurance, type Draft } from "./reply.ts";
+import { firstSentences, hasReassurance, isAboutLatest, withoutQuestions, withoutReassurance, type Draft } from "./reply.ts";
 
 const Output = z.object({
   correction: z.object({
@@ -13,7 +13,7 @@ const Output = z.object({
   }).nullable(),
   emotion: z.enum(EMOTIONS),
   reaction: z.string().describe("Your spoken reaction to what the child meant. One short statement, never a question. No grammar talk."),
-  next: z.string().describe("What you say to continue the chat: usually one short question, sometimes a short invitation to tell more. No grammar talk."),
+  next: z.string().describe("What you say to continue the chat: one short question, or one short thought of your own when your rules say this turn has no question. No grammar talk."),
 });
 
 export type Think = (input: { who: Character; grade: Grade; messages: ChatMessage[]; recentOpeners: string[]; mayCorrect: boolean }) => Promise<Draft>;
@@ -22,10 +22,15 @@ export function createClaude(config: Config): Think {
   const client = new Anthropic({ apiKey: config.anthropicKey, authToken: null, baseURL: "https://api.anthropic.com", timeout: 20_000, maxRetries: 1 });
   return async ({ who, grade, messages, recentOpeners, mayCorrect }) => {
     const reassured = messages.some((m) => m.role === "assistant" && hasReassurance(m.content));
+    // Left alone, he ends every turn with a question, which feels like an interview.
+    const recent = messages.filter((m) => m.role === "assistant").slice(-2);
+    // A child who says only a word or two still needs an easy question.
+    const talking = (messages.at(-1)?.content.split(/\s+/).length ?? 0) > 3;
+    const noQuestion = talking && recent.length === 2 && recent.every((m) => m.content.includes("?"));
     const response = await client.messages.parse({
       model: config.anthropicModel,
       max_tokens: 2000,
-      system: systemPrompt(who, grade, reassured, mayCorrect),
+      system: systemPrompt(who, grade, reassured, mayCorrect, noQuestion),
       // The API needs a user turn first, and the character is the one who opens the chat.
       messages: messages.length
         ? [{ role: "user", content: "[The chat is starting. Speak first.]" }, ...messages]
@@ -43,6 +48,9 @@ export function createClaude(config: Config): Think {
     // He sees the earlier chat, so make sure he does not teach an old mistake again.
     const found = response.parsed_output.correction;
     const correction = mayCorrect && found && isAboutLatest(found, messages.at(-1)?.content ?? "") ? found : null;
-    return { reply: [reaction, correction && (reassured ? withoutReassurance(correction.spoken) : correction.spoken), next].filter(Boolean).join(" "), emotion, correction: correction && { original: correction.original, corrected: correction.corrected, reason: correction.reason } };
+    const taught = correction && firstSentences(reassured ? withoutReassurance(correction.spoken) : correction.spoken, 2);
+    const said = [reaction, taught, next].filter(Boolean).join(" ");
+    // Neutral is the face for serious moments, when asking "are you safe?" matters.
+    return { reply: noQuestion && emotion !== "neutral" ? withoutQuestions(said) : said, emotion, correction: correction && { original: correction.original, corrected: correction.corrected, reason: correction.reason } };
   };
 }

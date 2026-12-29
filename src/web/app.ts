@@ -293,7 +293,7 @@ async function wake(next: Character) {
   document.body.dataset.who = next; // colors the big button
   document.querySelector<HTMLInputElement>(`input[name=who][value=${next}]`)!.checked = true;
   el.talk.disabled = true;
-  el.talk.textContent = `Waking ${NAMES[next]} up...`;
+  el.talk.setAttribute("aria-label", `Waking ${NAMES[next]} up`); // the button itself only shows a microphone
   el.startNote.textContent = "";
   try {
     rig ??= await createRig(el.canvas);
@@ -302,7 +302,7 @@ async function wake(next: Character) {
     rig.setEmotion("happy");
     el.canvas.setAttribute("aria-label", NAMES[next]);
     el.talk.disabled = false;
-    el.talk.textContent = `Talk to ${NAMES[next]}`;
+    el.talk.setAttribute("aria-label", `Talk to ${NAMES[next]}`);
   } catch { if (who === next) el.startNote.textContent = `${NAMES[next]} couldn't load. Please reload the page.`; }
 }
 el.who.onchange = (e) => { void wake((e.target as HTMLInputElement).value as Character); };

@@ -26,6 +26,18 @@ export function withoutReassurance(spoken: string): string {
   return kept || spoken;
 }
 
+/** Leaves out the questions, unless nothing else would be left to say. */
+export function withoutQuestions(text: string): string {
+  const kept = sentences(text).filter((s) => !/\?["'”’]?\s*$/.test(s)).map((s) => s.trim()).join(" ");
+  return kept || text;
+}
+
+/** The first sentences only, so a correction stays short. */
+export const firstSentences = (text: string, count: number) => sentences(text).slice(0, count).map((s) => s.trim()).join(" ");
+
+/** The model sometimes says "a afternoon", and the child copies what they hear. */
+const fixArticles = (text: string) => text.replace(/\ba (?=[aeio])(?!eu|ewe|one\b|once\b)/g, "an ");
+
 /** True when a correction is about something the child said now, not about an earlier message. */
 export function isAboutLatest(c: Correction, latest: string): boolean {
   const words = (s: string) => plain(s).split(" ").filter(Boolean);
@@ -40,7 +52,7 @@ export function isAboutLatest(c: Correction, latest: string): boolean {
 
 /** Removes anything that should not be spoken, and enforces the correction rules. */
 export function tidy(draft: Draft): Draft {
-  const reply = withoutRepeats(draft.reply
+  const reply = withoutRepeats(fixArticles(draft.reply)
     .replace(/\*[^*]*\*|\[[^\]]*\]|\([^)]*\)|<[^>]*>/g, " ")
     .replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, "")
     .replace(/\s+/g, " ").trim().slice(0, 600));

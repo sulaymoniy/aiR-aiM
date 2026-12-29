@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { hasReassurance, isAboutLatest, splitSpeech, tidy, withoutReassurance } from "../src/server/reply.ts";
+import { hasReassurance, isAboutLatest, splitSpeech, tidy, withoutReassurance, firstSentences, withoutQuestions } from "../src/server/reply.ts";
 import { createDailyLimit, createSigner } from "../src/server/security.ts";
 import { loadConfig } from "../src/server/config.ts";
 import { createGestures } from "../src/web/gesture.ts";
@@ -69,6 +69,14 @@ test("Rick rubs his nose only now and then", () => {
   let times = 0, last = -99;
   for (let i = 0; i < 8000; i++) if (nose()) { assert.ok(i - last > 5); last = i; times++; }
   assert.ok(times > 800 && times < 1100, String(times));
+});
+test("some turns have no question, and the character's own English is right", () => {
+  assert.equal(withoutQuestions("Aliens! I can't sit still. Did you tell anyone?"), "Aliens! I can't sit still.");
+  assert.equal(withoutQuestions("Really?"), "Really?");
+  assert.equal(firstSentences("We say went, not goed. Easy one. And more.", 2), "We say went, not goed. Easy one.");
+  const say = (reply: string) => tidy({ reply, emotion: "happy", correction: null }).reply;
+  assert.equal(say("What a afternoon, a apple and a idea!"), "What an afternoon, an apple and an idea!");
+  assert.equal(say("Grade A is a one time thing in a European game."), "Grade A is a one time thing in a European game.");
 });
 test("only the child's newest mistake is corrected", () => {
   const c = (original: string, corrected: string) => ({ original, corrected, reason: "" });

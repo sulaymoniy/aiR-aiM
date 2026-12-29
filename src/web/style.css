@@ -50,6 +50,7 @@ form input { width: 100%; min-width: 0; min-height: 50px; padding: 0 16px; borde
 .small { min-width: 88px; min-height: 50px; padding: 0 14px; border: 3px solid var(--edge); border-radius: 16px; background: var(--hull); }
 .small[aria-pressed="true"] { background: var(--mint); border-color: var(--mint); color: var(--ink); }
 .mic { width: 104px; height: 104px; border: 0; border-radius: 50%; background: var(--sun); color: var(--ink); font-size: 16px; font-weight: 800; line-height: 1; }
+#talk svg { display: block; width: 46px; height: 46px; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 .mic svg { display: block; width: 42px; height: 42px; margin: 0 auto 2px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 .icon-end { display: none !important; }
 [data-live="true"] .mic { background: var(--coral); }
