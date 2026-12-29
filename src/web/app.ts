@@ -1,6 +1,6 @@
 import type { Character, ChatMessage, Grade, Turn } from "../shared/types.ts";
 import { createGestures, type Gesture } from "./gesture.ts";
-import { createCorrectionPace, createNosePace } from "./pace.ts";
+import { createCorrectionPace, createFeelingPace, createNosePace } from "./pace.ts";
 import { createRig, type Rig } from "./rig.ts";
 import { createSpeaker, record, type Recording, type Speaker } from "./voice.ts";
 
@@ -43,6 +43,7 @@ let move: Gesture | null = null;
 let pondering = false;
 let wantsNose = createNosePace();
 let corrections = createCorrectionPace();
+let feelings = createFeelingPace();
 /** True from Talk until End: the character and the child take turns without more taps. */
 let live = false;
 /** Turns in a row when nobody spoke. After a few, the chat pauses itself. */
@@ -154,14 +155,15 @@ async function takeTurn(text: string | null, current: () => boolean) {
   say("");
   showFix(null);
   setState("thinking");
-  rig.setEmotion("curious");
+  rig.setEmotion(pondering ? "curious" : "neutral"); // no thinking face every time
   el.heard.textContent = text ? `You: ${text}` : "";
   const next: ChatMessage[] = text ? [...messages, { role: "user", content: text }] : [];
   try {
     // An even number of recent messages, so the list always starts with the character.
-    const turn = (await (await post("/api/chat", { who, grade, mayCorrect: corrections.allowed(), messages: next.slice(-20), recentOpeners: readOpeners() }, abort.signal)).json()) as Turn;
+    const turn = (await (await post("/api/chat", { who, grade, mayCorrect: corrections.allowed(), mayFeelBig: feelings.allowed(), messages: next.slice(-20), recentOpeners: readOpeners() }, abort.signal)).json()) as Turn;
     if (!current()) return;
     messages = [...next, { role: "assistant", content: turn.reply }];
+    feelings.answered(turn.emotion);
     if (text) corrections.answered(Boolean(turn.correction)); else saveOpener(turn.reply);
     last = { tokens: turn.speech, audio: new Map() };
     el.caption.textContent = turn.reply;
@@ -202,7 +204,7 @@ async function listen() {
   const quiet = () => { if (++silences >= MAX_SILENCES) pause("no_sound"); else void listen(); };
   if (!audio) { quiet(); return; }
   setState("thinking");
-  rig.setEmotion("curious");
+  rig.setEmotion(pondering ? "curious" : "neutral"); // no thinking face every time
   try {
     const res = await api("/api/listen", { method: "POST", headers: { "Content-Type": audio.type }, body: audio, signal: abort.signal });
     const { text } = (await res.json()) as { text: string };
@@ -260,6 +262,7 @@ el.talk.onclick = () => {
   gestures = createGestures(Math.random, who === "rick");
   wantsNose = createNosePace();
   corrections = createCorrectionPace();
+  feelings = createFeelingPace();
   el.caption.textContent = "";
   show("chat");
   void unlocked.catch(() => {}).then(() => takeTurn(null, current));

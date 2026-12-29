@@ -63,6 +63,10 @@ export function tidy(draft: Draft): Draft {
   return { reply, emotion, correction };
 }
 
+/** Turns a big feeling into a small one, for the answers between the big ones. */
+export const soften = (emotion: Emotion): Emotion =>
+  emotion === "surprised" ? "happy" : emotion === "bored" || emotion === "annoyed" ? "neutral" : emotion;
+
 /** Splits a reply so the first sentence can start playing while the rest loads. */
 export function splitSpeech(reply: string): string[] {
   const parts: string[] = [];

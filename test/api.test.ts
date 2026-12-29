@@ -51,6 +51,13 @@ test("no correction when the browser says it is too soon", async () => {
   assert.equal(turn.correction, null);
   assert.doesNotMatch(turn.reply, /goed/);
 });
+test("a big feeling is softened when it is too soon for one", async () => {
+  const think = async () => ({ reply: "Homework again.", emotion: "annoyed" as const, correction: null });
+  const s = await start({}, { think });
+  await s.login();
+  const feel = async (mayFeelBig: boolean) => ((await (await s.post("/api/chat", { ...said("I have homework"), mayFeelBig })).json()) as Turn).emotion;
+  assert.deepEqual([await feel(true), await feel(false)], ["annoyed", "neutral"]);
+});
 test("each character speaks with their own voice", async () => {
   const voices: string[] = [];
   const realFetch = globalThis.fetch;

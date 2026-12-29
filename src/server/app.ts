@@ -10,7 +10,7 @@ import { createClaude, type Think } from "./claude.ts";
 import type { Config } from "./config.ts";
 import { createFish } from "./fish.ts";
 import { mockThink } from "./mock.ts";
-import { splitSpeech, tidy, withVoice } from "./reply.ts";
+import { splitSpeech, tidy, withVoice, soften } from "./reply.ts";
 import { createDailyLimit, createSigner, sameText } from "./security.ts";
 
 const ChatBody = z.object({
@@ -18,6 +18,8 @@ const ChatBody = z.object({
   grade: z.enum(["4", "7"]),
   /** The browser allows a correction in at most 1 answer in 5. */
   mayCorrect: z.boolean().default(true),
+  /** The browser allows a big feeling in at most 1 answer in 4. */
+  mayFeelBig: z.boolean().default(true),
   recentOpeners: z.array(z.string().max(600)).max(8).default([]),
   // Alternates character, child, character, child. Empty means "please start".
   messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(600) })).max(24)
@@ -86,8 +88,10 @@ export function createApp(config: Config, overrides: { think?: Think } = {}) {
     if (who === "rick" && !hasRick) { res.status(400).json({ error: "bad_message" }); return; }
     if (!takeDaily()) { res.status(429).json({ error: "daily_limit" }); return; }
     const draft = tidy(await think(body.data));
+    const { mayFeelBig } = body.data;
+    if (!mayFeelBig) draft.emotion = soften(draft.emotion);
     if (!draft.reply) throw new Error("Empty reply");
-    const turn: Turn = { ...draft, speech: splitSpeech(draft.reply).map((t) => signer.speech(`${who}:${withVoice(t, draft.emotion)}`)) };
+    const turn: Turn = { ...draft, speech: splitSpeech(draft.reply).map((t) => signer.speech(`${who}:${withVoice(t, mayFeelBig ? draft.emotion : "neutral")}`)) };
     res.json(turn);
   });
 

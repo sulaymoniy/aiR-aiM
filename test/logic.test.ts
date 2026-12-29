@@ -4,7 +4,7 @@ import { hasReassurance, isAboutLatest, splitSpeech, tidy, withoutReassurance, f
 import { createDailyLimit, createSigner } from "../src/server/security.ts";
 import { loadConfig } from "../src/server/config.ts";
 import { createGestures } from "../src/web/gesture.ts";
-import { createCorrectionPace, createNosePace } from "../src/web/pace.ts";
+import { createCorrectionPace, createFeelingPace, createNosePace } from "../src/web/pace.ts";
 import { createMouth } from "../src/web/mouth.ts";
 
 test("mouth opens for sound, is closed for silence, and closes on stop", () => {
@@ -63,6 +63,12 @@ test("at most 1 answer in 5 is corrected, even if every answer has a mistake", (
   const corrected: number[] = [];
   for (let i = 1; i <= 30; i++) { const now = pace.allowed(); if (now) corrected.push(i); pace.answered(now); }
   assert.deepEqual(corrected, [3, 8, 13, 18, 23, 28]);
+});
+test("big feelings come in at most 1 answer in 4", () => {
+  const pace = createFeelingPace();
+  const big: number[] = [];
+  for (let i = 1; i <= 12; i++) { const now = pace.allowed(); if (now) big.push(i); pace.answered(now ? "surprised" : "happy"); }
+  assert.deepEqual(big, [3, 7, 11]);
 });
 test("Rick rubs his nose only now and then", () => {
   const nose = createNosePace();

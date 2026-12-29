@@ -89,7 +89,7 @@ export function createMorty(): Puppet {
       if (emotion === "happy") {
         // No animation brings the plain brows back, so afterwards he asks for fresh artwork.
         nextPop -= dt;
-        if (browsUp && nextPop <= 0) { browsUp = false; stale = true; nextPop = 1.2 + Math.random() * 2; }
+        if (browsUp && nextPop <= 0) { browsUp = false; stale = true; nextPop = 4 + Math.random() * 4; }
         else if (!browsUp && nextPop <= 0 && shape !== null && !calm && glance < 0) { browsUp = true; nextPop = 0.35 + Math.random() * 0.3; }
         if (browsUp) apply(CENTERED);
       }
@@ -100,7 +100,7 @@ export function createMorty(): Puppet {
       }
       apply({ animation: 1, time: lids });
     },
-    reset() { gaze = lookUp = lookFor = 0; glance = -1; browsUp = stale = false; nextPop = 0.4; },
+    reset() { gaze = lookUp = lookFor = 0; glance = -1; browsUp = stale = false; nextPop = 1 + Math.random() * 3; },
     needsFresh() { const was = stale; stale = false; return was; },
     gaze: () => gaze,
     mouths: { closed: CLOSED, o: mouth(0.35), teeth: mouth(0.62), mid: mouth(1.37), wide: mouth(1.62) },

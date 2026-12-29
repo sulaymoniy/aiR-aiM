@@ -75,7 +75,7 @@ export function createRick(): Puppet {
       // artwork, but only while his pupils are in the middle.
       if (emotion === "happy") {
         nextPop -= dt;
-        if (browUp && nextPop <= 0 && gaze === 0 && side === 0) { browUp = false; stale = true; nextPop = 1.2 + Math.random() * 2; }
+        if (browUp && nextPop <= 0 && gaze === 0 && side === 0) { browUp = false; stale = true; nextPop = 4 + Math.random() * 4; }
         else if (!browUp && nextPop <= 0 && shape !== null && !calm) { browUp = true; nextPop = 0.35 + Math.random() * 0.3; }
         if (browUp) apply(BROW_UP);
       }
@@ -88,7 +88,7 @@ export function createRick(): Puppet {
         else apply({ animation: 16, time: from + blink });
       }
     },
-    reset() { blink = -1; gaze = side = 0; browUp = stale = false; nextPop = 0.4; lookFor = 0.8 + Math.random(); }, // the fresh artwork looks straight ahead
+    reset() { blink = -1; gaze = side = 0; browUp = stale = false; nextPop = 1 + Math.random() * 3; lookFor = 0.8 + Math.random(); }, // the fresh artwork looks straight ahead
     needsFresh() { const was = stale; stale = false; return was; },
     gaze: () => gaze,
     mouths: { closed: SMILE, o: mouth(2.15), teeth: mouth(1.82), mid: mouth(0.85), wide: mouth(0.52) },
