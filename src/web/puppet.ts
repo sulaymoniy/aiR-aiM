@@ -23,6 +23,8 @@ export type Puppet = {
   face(apply: Apply, look: Look): void;
   /** Called when the emotion changes and the artwork starts fresh. */
   reset(apply: Apply): void;
+  /** True once when the next frame should start from clean artwork, without a new emotion. */
+  needsFresh?(): boolean;
   /** 0: looks at the child, 1: looks away. For testing. */
   gaze(): number;
   mouths: Record<Shape, Pose>;

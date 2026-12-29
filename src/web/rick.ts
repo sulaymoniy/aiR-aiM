@@ -9,7 +9,7 @@ import type { Pose, Puppet } from "./puppet.ts";
  *     only used while he thinks.
  *  2  raises a hand and points a finger up (pointing from 0.46 s)
  *  3  waves: hand up at 0.38 s and 0.56 s, out at 0.46 s. Its first moment puts the arm down.
- *  4  half-closed eyes (bored)                 5  lowered brow (looks angry, so not used)
+ *  4  half-closed eyes (bored)                 5  lowered brow (only for a joking "annoyed", which the server never allows with a correction)
  *  6  raised brow (surprised)                  7  narrow eyes, one brow up (skeptical)
  *  8  narrow eyes looking to the side; the only one that moves the pupils, and
  *     nothing in the file moves them back, so the app undoes it by applying it in reverse
@@ -20,6 +20,9 @@ import type { Pose, Puppet } from "./puppet.ts";
  */
 const mouth = (time: number): Pose => ({ animation: 15, time });
 const SMILE = mouth(0.13);
+const FROWN = mouth(2.47);
+const BROW_UP: Pose = { animation: 6, time: 0 };
+const BROW_DOWN: Pose = { animation: 5, time: 0 };
 const EYES_OPEN: Pose = { animation: 16, time: 0 };
 const SIDE_EYE: Pose = { animation: 8, time: 0 };
 const FACES: Partial<Record<Emotion, Pose>> = {
@@ -40,9 +43,12 @@ export function createRick(): Puppet {
   /** Where the pupils are: 0 straight ahead, above 0 to one side, below 0 to the other. */
   let gaze = 0;
   let side = 0;
+  let browUp = false;
+  let nextPop = 0;
+  let stale = false;
   let lookFor = 1.5;
   return {
-    url: "/rick_complete.riv", artboard: "Artboard - 2", used: [0, 1, 2, 3, 4, 6, 7, 8, 15, 16],
+    url: "/rick_complete.riv", artboard: "Artboard - 2", used: [0, 1, 2, 3, 4, 5, 6, 7, 8, 15, 16],
     breath: (idle) => ({ animation: 0, time: (idle * 0.4) % 1 }),
     armDown: () => ({ animation: 3, time: 0 }),
     face(apply, { emotion, blend, dt, idle, shape, calm }) {
@@ -63,6 +69,16 @@ export function createRick(): Puppet {
       apply(EYES_OPEN);
       const face = FACES[emotion];
       if (face) apply(face, blend);
+      if (emotion === "annoyed") apply(BROW_DOWN, blend);
+      // When he is happy, the brow pops up on some words. The file has fixed brow drawings
+      // and none of its animations bring the flat one back, so afterwards he asks for fresh
+      // artwork, but only while his pupils are in the middle.
+      if (emotion === "happy") {
+        nextPop -= dt;
+        if (browUp && nextPop <= 0 && gaze === 0 && side === 0) { browUp = false; stale = true; nextPop = 1.2 + Math.random() * 2; }
+        else if (!browUp && nextPop <= 0 && shape !== null && !calm) { browUp = true; nextPop = 0.35 + Math.random() * 0.3; }
+        if (browUp) apply(BROW_UP);
+      }
       if (calm) return;
       const [from, to] = BLINK[emotion];
       if (blink < 0 && idle > nextBlink && side === 0 && gaze === 0) blink = 0;
@@ -72,10 +88,11 @@ export function createRick(): Puppet {
         else apply({ animation: 16, time: from + blink });
       }
     },
-    reset() { blink = -1; gaze = side = 0; lookFor = 0.8 + Math.random(); }, // the fresh artwork looks straight ahead
+    reset() { blink = -1; gaze = side = 0; browUp = stale = false; nextPop = 0.4; lookFor = 0.8 + Math.random(); }, // the fresh artwork looks straight ahead
+    needsFresh() { const was = stale; stale = false; return was; },
     gaze: () => gaze,
     mouths: { closed: SMILE, o: mouth(2.15), teeth: mouth(1.82), mid: mouth(0.85), wide: mouth(0.52) },
-    rest: { neutral: SMILE, happy: SMILE, curious: SMILE, surprised: SMILE, bored: SMILE, annoyed: SMILE },
+    rest: { neutral: SMILE, happy: SMILE, curious: SMILE, surprised: SMILE, bored: FROWN, annoyed: FROWN },
     hands: {
       think: { animation: 1, steps: [[0, 0.5], ...RUBS, [18.5, 0.5]] },
       signature: { animation: 2, steps: [[0, 0.31], [0.4, 0.47], [1.6, 0.9], [1.601, 0.47], [2, 0.31]] }, // points a finger up

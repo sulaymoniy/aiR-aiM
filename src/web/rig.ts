@@ -94,6 +94,7 @@ export async function createRig(canvas: HTMLCanvasElement): Promise<Rig> {
     }
     reach = Math.max(0, Math.min(1, reach + (hand && hand.end - hand.at > ARM_FADE_SECONDS ? dt : -dt) / 0.5));
 
+    if (puppet.needsFresh?.()) { stage.delete(); stage = freshStage(); }
     // Later layers win: breathing, arm down, face, hand, mouth. The hand must come after
     // the face, because Morty's blink animation also holds the arm down.
     apply(puppet.breath(idle));
