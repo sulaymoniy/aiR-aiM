@@ -1,9 +1,12 @@
-// Local-only page for inspecting morty_complete.riv. It is not served in production.
+// Local-only page for inspecting the .riv files. It is not served in production.
+// Add ?rick to the address for Rick.
 import RiveFactory from "@rive-app/canvas-advanced";
 
 const rive = await RiveFactory({ locateFile: () => "/rive.wasm" });
-const bytes = new Uint8Array(await (await fetch("/morty_complete.riv")).arrayBuffer());
+const bytes = new Uint8Array(await (await fetch(location.search === "?rick" ? "/rick.riv" : "/morty_complete.riv")).arrayBuffer());
 const file = await rive.load(bytes);
+const artboard = file.artboardByIndex(0).name;
+const count = file.artboardByIndex(0).animationCount();
 
 /** The runtime has these on the animation itself, but its type file does not list them. */
 type Timing = { name: string; duration: number; fps: number; loopValue: number; speed: number; workStart: number; workEnd: number };
@@ -13,7 +16,7 @@ const timing = (animation: unknown) => animation as Timing;
 function still(layers: [number, number, number][], w = 173, h = 196, canvas?: HTMLCanvasElement) {
   const c = canvas ?? Object.assign(document.createElement("canvas"), { width: w, height: h });
   const renderer = rive.makeRenderer(c);
-  const ab = file.artboardByName("Artboard 2")!;
+  const ab = file.artboardByName(artboard)!;
   for (const [i, t, mix] of layers) {
     const inst = new rive.LinearAnimationInstance(ab.animationByIndex(i), ab);
     inst.time = t;
@@ -54,7 +57,7 @@ let playing = 0;
 function play(i: number) {
   const id = ++playing;
   const start = performance.now();
-  const probe = file.artboardByName("Artboard 2")!;
+  const probe = file.artboardByName(artboard)!;
   const n = timing(probe.animationByIndex(i));
   const len = Math.max(n.duration / n.fps, 0.001);
   const tick = (now: number) => {
@@ -64,7 +67,7 @@ function play(i: number) {
   };
   requestAnimationFrame(tick);
 }
-for (let i = 0; i < 20; i++) {
+for (let i = 0; i < count; i++) {
   const b = document.createElement("button");
   b.textContent = `Animation ${i}`;
   b.onclick = () => play(i);
@@ -81,5 +84,5 @@ function grid(cells: { label: string; layers: [number, number, number][] }[], w 
     return f;
   }));
 }
-Object.assign(window, { lab: { still, grid, play, info } });
-grid(Array.from({ length: 20 }, (_, i) => ({ label: String(i), layers: [[i, 0, 1]] })));
+Object.assign(window, { lab: { still, grid, play, info, file, rive } });
+grid(Array.from({ length: count }, (_, i) => ({ label: String(i), layers: [[i, 0, 1]] })));

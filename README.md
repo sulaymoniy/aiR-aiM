@@ -17,7 +17,8 @@ Missing keys are fine: the app uses practice replies and a sample voice and says
 |---|---|
 | `ANTHROPIC_API_KEY` | Claude key, writes Morty's replies |
 | `FISH_AUDIO_API_KEY` | Fish Audio key, used for both listening and speaking |
-| `FISH_AUDIO_VOICE_ID` | The Fish Audio voice to speak with |
+| `FISH_AUDIO_VOICE_ID` | Morty's Fish Audio voice |
+| `FISH_AUDIO_RICK_VOICE_ID` | Optional. Rick's Fish Audio voice. Rick can talk on the server, but he is not on the page until his Rive file is animated |
 | `FAMILY_ACCESS_CODE` | Optional. A code people type once per device, 6 or more characters. Without it, **anyone with the link can use the app and spend your credits** |
 | `DAILY_TURN_LIMIT` | Optional. Most chat turns per day for everyone together (100, or 300 with a family code) |
 | `ANTHROPIC_MODEL` | Optional. Defaults to `claude-haiku-5-5` |

@@ -1,3 +1,4 @@
+import type { Character } from "../shared/types.ts";
 import type { Config } from "./config.ts";
 
 const API = "https://api.fish.audio/v1";
@@ -11,11 +12,11 @@ async function check(res: Response, what: string): Promise<Response> {
 export function createFish(config: Config) {
   const auth = { Authorization: `Bearer ${config.fishKey}` };
   return {
-    async speak(text: string, slow: boolean): Promise<Response> {
+    async speak(text: string, slow: boolean, who: Character = "morty"): Promise<Response> {
       return check(await fetch(`${API}/tts`, {
         method: "POST",
         headers: { ...auth, "Content-Type": "application/json", model: config.fishTtsModel },
-        body: JSON.stringify({ text, reference_id: config.fishVoiceId, format: "mp3", mp3_bitrate: 64, latency: "balanced", prosody: { speed: slow ? 0.8 : 1 } }),
+        body: JSON.stringify({ text, reference_id: who === "rick" ? config.rickVoiceId : config.fishVoiceId, format: "mp3", mp3_bitrate: 64, latency: "balanced", prosody: { speed: slow ? 0.8 : 1 } }),
         signal: AbortSignal.timeout(25_000),
       }), "speech");
     },

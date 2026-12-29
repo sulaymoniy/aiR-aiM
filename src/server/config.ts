@@ -19,6 +19,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     anthropicModel: read(env, "ANTHROPIC_MODEL") ?? "claude-haiku-5-5",
     fishKey: read(env, "FISH_AUDIO_API_KEY"),
     fishVoiceId: read(env, "FISH_AUDIO_VOICE_ID"),
+    rickVoiceId: read(env, "FISH_AUDIO_RICK_VOICE_ID"),
     fishTtsModel: read(env, "FISH_AUDIO_TTS_MODEL") ?? "s3-pro",
     accessCode,
     // Without a code anyone with the link can chat, so the shared allowance is smaller.

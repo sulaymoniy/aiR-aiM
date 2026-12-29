@@ -5,7 +5,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
-import type { Turn } from "../shared/types.ts";
+import { CHARACTERS, type Turn } from "../shared/types.ts";
 import { createClaude, type Think } from "./claude.ts";
 import type { Config } from "./config.ts";
 import { createFish } from "./fish.ts";
@@ -14,9 +14,10 @@ import { splitSpeech, tidy, withVoice } from "./reply.ts";
 import { createDailyLimit, createSigner, sameText } from "./security.ts";
 
 const ChatBody = z.object({
+  who: z.enum(CHARACTERS).default("morty"),
   grade: z.enum(["4", "7"]),
   recentOpeners: z.array(z.string().max(600)).max(8).default([]),
-  // Alternates Morty, child, Morty, child. Empty means "Morty, please start".
+  // Alternates character, child, character, child. Empty means "please start".
   messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(600) })).max(24)
     .refine((m) => m.every((x, i) => x.role === (i % 2 ? "user" : "assistant")) && m.length % 2 === 0)
     .refine((m) => m.every((x) => x.role === "assistant" || x.content.length <= 400)),
@@ -78,21 +79,24 @@ export function createApp(config: Config, overrides: { think?: Think } = {}) {
   app.post("/api/chat", family, limit(20, 1), json, async (req, res) => {
     const body = ChatBody.safeParse(req.body);
     if (!body.success) { res.status(400).json({ error: "bad_message" }); return; }
+    const { who } = body.data;
+    if (who === "rick" && fish && !config.rickVoiceId) { res.status(400).json({ error: "bad_message" }); return; }
     if (!takeDaily()) { res.status(429).json({ error: "daily_limit" }); return; }
     const draft = tidy(await think(body.data));
     if (!draft.reply) throw new Error("Empty reply");
-    const turn: Turn = { ...draft, speech: splitSpeech(draft.reply).map((t) => signer.speech(withVoice(t, draft.emotion))) };
+    const turn: Turn = { ...draft, speech: splitSpeech(draft.reply).map((t) => signer.speech(`${who}:${withVoice(t, draft.emotion)}`)) };
     res.json(turn);
   });
 
   // Only speaks text this server wrote, so nobody can use it as a free voice generator.
   app.post("/api/speech", family, limit(90, 1), json, async (req, res) => {
     const body = SpeechBody.safeParse(req.body);
-    const text = body.success ? signer.readSpeech(body.data.token) : null;
+    // The signed text starts with who says it.
+    const [, who, text] = (body.success && signer.readSpeech(body.data.token)?.match(/^(morty|rick):([^]+)$/)) || [];
     if (!body.success || !text) { res.status(400).json({ error: "bad_speech" }); return; }
     if (!fish) { res.type("audio/wav").send(await readFile(`${root}/assets/sample.wav`)); return; }
     if (!takeDailySpeech()) { res.status(429).json({ error: "daily_limit" }); return; }
-    const audio = await fish.speak(text, body.data.slow);
+    const audio = await fish.speak(text, body.data.slow, who === "rick" ? "rick" : "morty");
     if (!audio.body) throw new Error("Fish Audio sent no audio");
     res.type("audio/mpeg");
     await pipeline(Readable.fromWeb(audio.body as import("node:stream/web").ReadableStream), res);

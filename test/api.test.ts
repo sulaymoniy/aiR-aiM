@@ -44,6 +44,28 @@ test("a mistake gets a correction, a correct sentence does not (mock)", async ()
   assert.equal(audio.headers.get("content-type"), "audio/wav");
   assert.equal((await s.post("/api/speech", { token: "made.up" })).status, 400);
 });
+test("each character speaks with their own voice", async () => {
+  const voices: string[] = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    if (!String(url).startsWith("https://api.fish.audio")) return realFetch(url, init);
+    const body = JSON.parse(String(init!.body)) as { reference_id: string; text: string };
+    assert.doesNotMatch(body.text, /^(morty|rick):/);
+    voices.push(body.reference_id);
+    return new Response("sound");
+  }) as typeof fetch;
+  try {
+    const keys = { FAMILY_ACCESS_CODE: "", FISH_AUDIO_API_KEY: "k", FISH_AUDIO_VOICE_ID: "morty-voice" };
+    const s = await start({ ...keys, FISH_AUDIO_RICK_VOICE_ID: "rick-voice" });
+    for (const who of ["morty", "rick"]) {
+      const turn = (await (await s.post("/api/chat", { ...said("hello"), who })).json()) as Turn;
+      assert.equal((await s.post("/api/speech", { token: turn.speech[0] })).status, 200);
+    }
+    assert.deepEqual(voices, ["morty-voice", "rick-voice"]);
+    const noRick = await start(keys);
+    assert.equal((await noRick.post("/api/chat", { ...said("hello"), who: "rick" })).status, 400);
+  } finally { globalThis.fetch = realFetch; }
+});
 test("bad input is refused", async () => {
   const s = await start();
   await s.login();
