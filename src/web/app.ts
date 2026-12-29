@@ -289,6 +289,7 @@ async function enter() {
 /** Brings a character on screen, behind the start screen. */
 async function wake(next: Character) {
   who = next;
+  document.body.dataset.who = next; // colors the big button
   document.querySelector<HTMLInputElement>(`input[name=who][value=${next}]`)!.checked = true;
   el.talk.disabled = true;
   el.talk.textContent = `Waking ${NAMES[next]} up...`;

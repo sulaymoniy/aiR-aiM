@@ -1,4 +1,4 @@
-:root { --night: #10243d; --hull: #1d3c5e; --edge: #3f6f98; --foam: #eef7f4; --sun: #ffe45c; --mint: #7be0b5; --coral: #ff8a70; --ink: #0c1a2c; }
+:root { --night: #10243d; --hull: #1d3c5e; --edge: #3f6f98; --foam: #eef7f4; --sun: #ffe45c; --sky: #86d0f2; --mint: #7be0b5; --coral: #ff8a70; --ink: #0c1a2c; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
@@ -25,6 +25,17 @@ fieldset input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 
 fieldset span { display: block; padding: 14px; border: 3px solid var(--edge); border-radius: 18px; background: var(--hull); }
 fieldset input:checked + span { background: var(--mint); border-color: var(--mint); color: var(--ink); }
 fieldset input:focus-visible + span { outline: 4px solid var(--sun); outline-offset: 3px; }
+#who span { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 9px 12px; }
+#who .pick-morty { border-color: #cdb43c; }
+#who .pick-rick { border-color: #5fb4dc; }
+#who input:checked + .pick-morty { background: var(--sun); border-color: var(--sun); }
+#who input:checked + .pick-rick { background: var(--sky); border-color: var(--sky); }
+.sticker { flex: none; width: 40px; height: 40px; overflow: visible; transform: rotate(-8deg); }
+.pick-rick .sticker { transform: rotate(8deg); }
+.sticker path { stroke-linejoin: round; }
+.sticker .cut { fill: #fff; stroke: #fff; stroke-width: 6; }
+.sticker .line { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+[data-who="rick"] .go { background: var(--sky); }
 .go { width: 100%; min-height: 68px; border: 0; border-radius: 22px; background: var(--sun); color: var(--ink); font-size: 24px; font-weight: 800; }
 form input { width: 100%; min-width: 0; min-height: 50px; padding: 0 16px; border: 3px solid var(--edge); border-radius: 16px; background: var(--ink); }
 #code-form { display: grid; gap: 10px; }
