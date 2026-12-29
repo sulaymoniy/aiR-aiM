@@ -31,8 +31,8 @@ const BLINK: Record<Emotion, [number, number]> = {
   neutral: [1.9, 2.4], happy: [1.9, 2.4], surprised: [1.9, 2.4], curious: [2.03, 2.24], bored: [1.98, 2.27], annoyed: [1.98, 2.27],
 };
 
-/** Rubs his nose until the reply is ready; the app lowers the hand then. */
-const RUBS = Array.from({ length: 40 }, (_, i): [number, number] => [0.4 + i * 0.45, i % 2 ? 0.75 : 0.64]);
+/** Rests a finger on his nose with a small, slow rub until the reply is ready; the app lowers the hand then. */
+const RUBS = Array.from({ length: 20 }, (_, i): [number, number] => [0.7 + i * 0.9, i % 2 ? 0.7 : 0.66]);
 
 export function createRick(): Puppet {
   let nextBlink = 3;

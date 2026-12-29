@@ -22,7 +22,7 @@ const MISTAKES: [RegExp, string, string][] = [
   [/\beated\b/i, "ate", "The past of 'eat' is 'ate'."],
 ];
 
-export const mockThink: Think = async ({ messages, recentOpeners }) => {
+export const mockThink: Think = async ({ messages, recentOpeners, mayCorrect }) => {
   await new Promise((r) => setTimeout(r, 500));
   if (!messages.length) {
     const fresh = OPENERS.filter((o) => !recentOpeners.includes(o.reply));
@@ -30,7 +30,7 @@ export const mockThink: Think = async ({ messages, recentOpeners }) => {
     return pool[Math.floor(Math.random() * pool.length)]!;
   }
   const said = messages.at(-1)!.content;
-  for (const [pattern, fix, reason] of MISTAKES) {
+  for (const [pattern, fix, reason] of mayCorrect ? MISTAKES : []) {
     const wrong = said.match(pattern)?.[0];
     if (!wrong) continue;
     const right = wrong.replace(pattern, fix);

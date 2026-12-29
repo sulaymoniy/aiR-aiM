@@ -1,5 +1,6 @@
 import type { Character, ChatMessage, Grade, Turn } from "../shared/types.ts";
 import { createGestures, type Gesture } from "./gesture.ts";
+import { createCorrectionPace, createNosePace } from "./pace.ts";
 import { createRig, type Rig } from "./rig.ts";
 import { createSpeaker, record, type Recording, type Speaker } from "./voice.ts";
 
@@ -40,8 +41,8 @@ let gestures = createGestures();
 let move: Gesture | null = null;
 /** True while Rick rubs his nose, waiting for the reply. */
 let pondering = false;
-/** Whether he did that last time. He does it every other time, so it stays funny. */
-let pondered = false;
+let wantsNose = createNosePace();
+let corrections = createCorrectionPace();
 /** True from Talk until End: the character and the child take turns without more taps. */
 let live = false;
 /** Turns in a row when nobody spoke. After a few, the chat pauses itself. */
@@ -81,8 +82,7 @@ const post = (path: string, body: object, signal?: AbortSignal) =>
 /** The child just said something and the reply is not ready yet. */
 function ponder() {
   if (who !== "rick" || pondering) return;
-  pondered = !pondered;
-  if (pondered) { pondering = true; rig.gesture("think"); }
+  if (wantsNose()) { pondering = true; rig.gesture("think"); }
 }
 
 /** Stops everything in progress and returns a check for "is this still the newest action?" */
@@ -159,10 +159,10 @@ async function takeTurn(text: string | null, current: () => boolean) {
   const next: ChatMessage[] = text ? [...messages, { role: "user", content: text }] : [];
   try {
     // An even number of recent messages, so the list always starts with the character.
-    const turn = (await (await post("/api/chat", { who, grade, messages: next.slice(-20), recentOpeners: readOpeners() }, abort.signal)).json()) as Turn;
+    const turn = (await (await post("/api/chat", { who, grade, mayCorrect: corrections.allowed(), messages: next.slice(-20), recentOpeners: readOpeners() }, abort.signal)).json()) as Turn;
     if (!current()) return;
     messages = [...next, { role: "assistant", content: turn.reply }];
-    if (!text) saveOpener(turn.reply);
+    if (text) corrections.answered(Boolean(turn.correction)); else saveOpener(turn.reply);
     last = { tokens: turn.speech, audio: new Map() };
     el.caption.textContent = turn.reply;
     showFix(turn);
@@ -258,7 +258,8 @@ el.talk.onclick = () => {
   messages = [];
   last = null;
   gestures = createGestures(Math.random, who === "rick");
-  pondered = false;
+  wantsNose = createNosePace();
+  corrections = createCorrectionPace();
   el.caption.textContent = "";
   show("chat");
   void unlocked.catch(() => {}).then(() => takeTurn(null, current));

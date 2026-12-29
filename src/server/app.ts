@@ -16,6 +16,8 @@ import { createDailyLimit, createSigner, sameText } from "./security.ts";
 const ChatBody = z.object({
   who: z.enum(CHARACTERS).default("morty"),
   grade: z.enum(["4", "7"]),
+  /** The browser allows a correction in at most 1 answer in 5. */
+  mayCorrect: z.boolean().default(true),
   recentOpeners: z.array(z.string().max(600)).max(8).default([]),
   // Alternates character, child, character, child. Empty means "please start".
   messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(600) })).max(24)

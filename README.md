@@ -53,7 +53,7 @@ Animation 0 is breathing and always runs, 1 is blinking, 2 scratches the head an
 
 The 17 animations in `rick_complete.riv` work the same way and are listed in `src/web/rick.ts`. His resting mouth is the smile, because the artwork itself rests on a drooling one.
 
-The browser chooses hand movements by itself in `src/web/gesture.ts`, so they cost nothing: at most one per reply, never the same one twice in a row, and none in about 1 reply in 3. Rick is calmer: he moves his hands in about 1 reply in 4, and rubs his nose while thinking every other turn. Devices set to reduce motion show no hand movements.
+The browser chooses hand movements by itself in `src/web/gesture.ts`, so they cost nothing: at most one per reply, never the same one twice in a row, and none in about 1 reply in 3. Rick is calmer: he moves his hands in about 1 reply in 4, and rubs his nose while thinking about once in 8 answers. Corrections come in at most 1 answer in 5 (`src/web/pace.ts`). Devices set to reduce motion show no hand movements.
 
 ## Privacy
 

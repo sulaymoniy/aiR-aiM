@@ -4,6 +4,7 @@ import { hasReassurance, isAboutLatest, splitSpeech, tidy, withoutReassurance } 
 import { createDailyLimit, createSigner } from "../src/server/security.ts";
 import { loadConfig } from "../src/server/config.ts";
 import { createGestures } from "../src/web/gesture.ts";
+import { createCorrectionPace, createNosePace } from "../src/web/pace.ts";
 import { createMouth } from "../src/web/mouth.ts";
 
 test("mouth opens for sound, is closed for silence, and closes on stop", () => {
@@ -56,6 +57,18 @@ test("Rick moves his hands in only about 1 reply in 4, but still waves hello", (
   let moves = 0;
   for (let i = 0; i < 4000; i++) if (g.pick({ emotion: i % 2 ? "happy" : "curious", opener: false, correcting: false })) moves++;
   assert.ok(moves > 850 && moves < 1150, String(moves));
+});
+test("at most 1 answer in 5 is corrected, even if every answer has a mistake", () => {
+  const pace = createCorrectionPace();
+  const corrected: number[] = [];
+  for (let i = 1; i <= 30; i++) { const now = pace.allowed(); if (now) corrected.push(i); pace.answered(now); }
+  assert.deepEqual(corrected, [3, 8, 13, 18, 23, 28]);
+});
+test("Rick rubs his nose only now and then", () => {
+  const nose = createNosePace();
+  let times = 0, last = -99;
+  for (let i = 0; i < 8000; i++) if (nose()) { assert.ok(i - last > 5); last = i; times++; }
+  assert.ok(times > 800 && times < 1100, String(times));
 });
 test("only the child's newest mistake is corrected", () => {
   const c = (original: string, corrected: string) => ({ original, corrected, reason: "" });

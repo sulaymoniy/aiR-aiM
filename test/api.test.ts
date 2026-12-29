@@ -44,6 +44,13 @@ test("a mistake gets a correction, a correct sentence does not (mock)", async ()
   assert.equal(audio.headers.get("content-type"), "audio/wav");
   assert.equal((await s.post("/api/speech", { token: "made.up" })).status, 400);
 });
+test("no correction when the browser says it is too soon", async () => {
+  const s = await start();
+  await s.login();
+  const turn = (await (await s.post("/api/chat", { ...said("Yesterday I goed to park"), mayCorrect: false })).json()) as Turn;
+  assert.equal(turn.correction, null);
+  assert.doesNotMatch(turn.reply, /goed/);
+});
 test("each character speaks with their own voice", async () => {
   const voices: string[] = [];
   const realFetch = globalThis.fetch;
