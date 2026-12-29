@@ -13,6 +13,8 @@ await Promise.all([
   build({ entryPoints: ["src/server/index.ts"], outdir: "dist/server", bundle: true, platform: "node", format: "esm", target: "node22", packages: "external" }),
   cp("src/web/index.html", "dist/public/index.html"),
   cp("src/web/style.css", "dist/public/style.css"),
+  cp("src/web/face-morty.png", "dist/public/face-morty.png"), // cropped from the .riv files
+  cp("src/web/face-rick.png", "dist/public/face-rick.png"),
   cp("src/web/lab.html", "dist/lab/lab.html"),
   cp("node_modules/@rive-app/canvas-advanced/rive.wasm", "dist/public/rive.wasm"),
   cp("node_modules/@rive-app/canvas-advanced/rive_fallback.wasm", "dist/public/rive_fallback.wasm"),

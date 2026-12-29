@@ -7,7 +7,7 @@ button, input { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }
 button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 4px solid var(--sun); outline-offset: 3px; }
-h1 { margin: 0 0 12px; font-size: 40px; line-height: 1; color: var(--sun); }
+h1 { width: fit-content; margin: 0 auto 10px; padding: 5px 18px 8px; border-radius: 10px; font-size: 36px; line-height: 1; color: #fff; background: #000; }
 .ship { min-height: 100dvh; max-width: 620px; margin: auto; padding: max(12px, env(safe-area-inset-top)) 16px max(12px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
 .window { position: relative; flex: 1 1 300px; min-height: 240px; max-height: 620px; border: 10px solid var(--hull); border-radius: 44px; overflow: hidden; background: #e7b777; box-shadow: 0 0 0 3px var(--edge); transition: box-shadow .2s; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -25,16 +25,13 @@ fieldset input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 
 fieldset span { display: block; padding: 14px; border: 3px solid var(--edge); border-radius: 18px; background: var(--hull); }
 fieldset input:checked + span { background: var(--mint); border-color: var(--mint); color: var(--ink); }
 fieldset input:focus-visible + span { outline: 4px solid var(--sun); outline-offset: 3px; }
-#who span { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 9px 12px; }
+#who span { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 6px 12px; }
 #who .pick-morty { border-color: #cdb43c; }
 #who .pick-rick { border-color: #5fb4dc; }
 #who input:checked + .pick-morty { background: var(--sun); border-color: var(--sun); }
 #who input:checked + .pick-rick { background: var(--sky); border-color: var(--sky); }
-.sticker { flex: none; width: 40px; height: 40px; overflow: visible; transform: rotate(-8deg); }
+.sticker { flex: none; width: 46px; height: 46px; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 2px 5px #0006; transform: rotate(-8deg); }
 .pick-rick .sticker { transform: rotate(8deg); }
-.sticker path { stroke-linejoin: round; }
-.sticker .cut { fill: #fff; stroke: #fff; stroke-width: 6; }
-.sticker .line { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
 [data-who="rick"] .go { background: var(--sky); }
 .go { width: 100%; min-height: 68px; border: 0; border-radius: 22px; background: var(--sun); color: var(--ink); font-size: 24px; font-weight: 800; }
 form input { width: 100%; min-width: 0; min-height: 50px; padding: 0 16px; border: 3px solid var(--edge); border-radius: 16px; background: var(--ink); }
