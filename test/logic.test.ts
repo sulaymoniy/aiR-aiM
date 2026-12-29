@@ -50,6 +50,13 @@ test("gestures fit, never repeat in a row, and never stay still twice in a row b
   assert.ok(still > 450 && still < 750, String(still));
   assert.equal(g.pick({ emotion: "neutral", opener: false, correcting: false }), null);
 });
+test("Rick moves his hands in only about 1 reply in 4, but still waves hello", () => {
+  const g = createGestures(Math.random, true);
+  assert.equal(g.pick({ emotion: "happy", opener: true, correcting: false }), "wave");
+  let moves = 0;
+  for (let i = 0; i < 4000; i++) if (g.pick({ emotion: i % 2 ? "happy" : "curious", opener: false, correcting: false })) moves++;
+  assert.ok(moves > 850 && moves < 1150, String(moves));
+});
 test("only the child's newest mistake is corrected", () => {
   const c = (original: string, corrected: string) => ({ original, corrected, reason: "" });
   const goed = c("I goed to park", "I went to the park");

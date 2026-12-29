@@ -38,6 +38,10 @@ let recording: Recording | null = null;
 let gestures = createGestures();
 /** The hand movement waiting for the newest reply to start playing. */
 let move: Gesture | null = null;
+/** True while Rick rubs his nose, waiting for the reply. */
+let pondering = false;
+/** Whether he did that last time. He does it every other time, so it stays funny. */
+let pondered = false;
 /** True from Talk until End: the character and the child take turns without more taps. */
 let live = false;
 /** Turns in a row when nobody spoke. After a few, the chat pauses itself. */
@@ -51,6 +55,7 @@ let abort = new AbortController();
 class AppError extends Error { constructor(readonly code: string) { super(code); } }
 
 function setState(next: State) {
+  if (pondering && next !== "thinking") { pondering = false; rig.gesture(null); }
   state = next;
   document.body.dataset.state = next;
   el.status.textContent = document.body.dataset.screen === "chat" ? STATUS[next] : "";
@@ -73,12 +78,20 @@ async function api(path: string, init: RequestInit = {}): Promise<Response> {
 const post = (path: string, body: object, signal?: AbortSignal) =>
   api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal });
 
+/** The child just said something and the reply is not ready yet. */
+function ponder() {
+  if (who !== "rick" || pondering) return;
+  pondered = !pondered;
+  if (pondered) { pondering = true; rig.gesture("think"); }
+}
+
 /** Stops everything in progress and returns a check for "is this still the newest action?" */
 function begin(): () => boolean {
   const mine = ++run;
   abort.abort();
   abort = new AbortController();
   speaker?.stop();
+  pondering = false;
   rig.gesture(null);
   recording?.cancel();
   recording = null;
@@ -154,7 +167,8 @@ async function takeTurn(text: string | null, current: () => boolean) {
     el.caption.textContent = turn.reply;
     showFix(turn);
     rig.setEmotion(turn.emotion);
-    move = gestures.pick({ emotion: turn.emotion, opener: !text, correcting: Boolean(turn.correction) });
+    // One hand movement per turn is enough.
+    move = pondering ? null : gestures.pick({ emotion: turn.emotion, opener: !text, correcting: Boolean(turn.correction) });
     await speak(current);
   } catch (e) {
     if (!current()) return;
@@ -195,6 +209,7 @@ async function listen() {
     if (!current()) return;
     if (!/[\p{L}\p{N}]/u.test(text)) { quiet(); return; }
     silences = 0;
+    ponder();
     await takeTurn(text, current);
   } catch (e) {
     if (!current()) return;
@@ -228,7 +243,9 @@ $("type-form").onsubmit = (e) => {
   if (!text || state === "thinking" || !messages.length) return;
   el.typed.value = "";
   silences = 0;
-  void takeTurn(text, begin());
+  const current = begin();
+  ponder();
+  void takeTurn(text, current);
 };
 el.talk.onclick = () => {
   speaker ??= createSpeaker();
@@ -240,7 +257,8 @@ el.talk.onclick = () => {
   silences = 0;
   messages = [];
   last = null;
-  gestures = createGestures();
+  gestures = createGestures(Math.random, who === "rick");
+  pondered = false;
   el.caption.textContent = "";
   show("chat");
   void unlocked.catch(() => {}).then(() => takeTurn(null, current));

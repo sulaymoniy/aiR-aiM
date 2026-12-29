@@ -9,6 +9,8 @@ export type Apply = (pose: Pose, mix?: number) => void;
 export type Box = { minX: number; minY: number; maxX: number; maxY: number };
 export type Look = { emotion: Emotion; blend: number; dt: number; idle: number; shape: Shape | null; calm: boolean };
 
+export type Hand = { animation: number; steps: [number, number][] };
+
 export type Puppet = {
   url: string;
   artboard: string;
@@ -27,7 +29,7 @@ export type Puppet = {
   /** The mouth when silent. */
   rest: Record<Emotion, Pose>;
   /** Steps of [seconds since the hand appeared, time inside the animation]. */
-  hands: Record<Gesture, { animation: number; steps: [number, number][] }>;
+  hands: Record<Gesture, Hand> & { think?: Hand };
   /** The part of the artboard to show, normally and while a hand is up. */
   frame: Box;
   handFrame: Box;

@@ -5,7 +5,8 @@ import type { Pose, Puppet } from "./puppet.ts";
  * WHERE THE ARTWORK LIVES IN rick_complete.riv. If you add something in the Rive editor, change the numbers here.
  *
  *  0  breathing, a 1 s loop played slowly. It does not move the arm.
- *  1  hand to the mouth and back; it hides the talking mouth, so it is not used
+ *  1  rubs his nose (finger on the nose from 0.62 s to 0.77 s). It covers the mouth, so it is
+ *     only used while he thinks.
  *  2  raises a hand and points a finger up (pointing from 0.46 s)
  *  3  waves: hand up at 0.38 s and 0.56 s, out at 0.46 s. Its first moment puts the arm down.
  *  4  half-closed eyes (bored)                 5  lowered brow (looks angry, so not used)
@@ -30,6 +31,9 @@ const BLINK: Record<Emotion, [number, number]> = {
   neutral: [1.9, 2.4], happy: [1.9, 2.4], surprised: [1.9, 2.4], curious: [2.03, 2.24], bored: [1.98, 2.27], annoyed: [1.98, 2.27],
 };
 
+/** Rubs his nose until the reply is ready; the app lowers the hand then. */
+const RUBS = Array.from({ length: 40 }, (_, i): [number, number] => [0.4 + i * 0.45, i % 2 ? 0.75 : 0.64]);
+
 export function createRick(): Puppet {
   let nextBlink = 3;
   let blink = -1;
@@ -38,7 +42,7 @@ export function createRick(): Puppet {
   let side = 0;
   let lookFor = 1.5;
   return {
-    url: "/rick_complete.riv", artboard: "Artboard - 2", used: [0, 2, 3, 4, 6, 7, 8, 15, 16],
+    url: "/rick_complete.riv", artboard: "Artboard - 2", used: [0, 1, 2, 3, 4, 6, 7, 8, 15, 16],
     breath: (idle) => ({ animation: 0, time: (idle * 0.4) % 1 }),
     armDown: () => ({ animation: 3, time: 0 }),
     face(apply, { emotion, blend, dt, idle, shape, calm }) {
@@ -73,6 +77,7 @@ export function createRick(): Puppet {
     mouths: { closed: SMILE, o: mouth(2.15), teeth: mouth(1.82), mid: mouth(0.85), wide: mouth(0.52) },
     rest: { neutral: SMILE, happy: SMILE, curious: SMILE, surprised: SMILE, bored: SMILE, annoyed: SMILE },
     hands: {
+      think: { animation: 1, steps: [[0, 0.5], ...RUBS, [18.5, 0.5]] },
       signature: { animation: 2, steps: [[0, 0.31], [0.4, 0.47], [1.6, 0.9], [1.601, 0.47], [2, 0.31]] }, // points a finger up
       wave: { animation: 3, steps: [[0, 0.31], [0.35, 0.385], [0.65, 0.43], [0.95, 0.385], [1.25, 0.43], [1.55, 0.385], [1.85, 0.4]] },
       raise: { animation: 3, steps: [[0, 0.31], [0.4, 0.385], [1.3, 0.39], [1.7, 0.31]] },

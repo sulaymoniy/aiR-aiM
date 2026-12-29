@@ -1,6 +1,6 @@
 import RiveFactory from "@rive-app/canvas-advanced";
 import type { Character, Emotion } from "../shared/types.ts";
-import type { Gesture } from "./gesture.ts";
+import type { AnyGesture } from "./gesture.ts";
 import type { Shape } from "./mouth.ts";
 import { createMorty } from "./morty.ts";
 import type { Box, Pose, Puppet } from "./puppet.ts";
@@ -29,10 +29,10 @@ export type Rig = {
   load(who: Character): Promise<void>;
   setEmotion(e: Emotion): void;
   /** Plays one hand movement, or lowers the hand early when given null. */
-  gesture(g: Gesture | null): void;
+  gesture(g: AnyGesture | null): void;
   /** Called every frame for the mouth. Return null to rest (closed or smiling). */
   onMouth(read: (dt: number) => Shape | null): void;
-  state(): { emotion: Emotion; shape: Shape | null; gesture: Gesture | null; gaze: number };
+  state(): { emotion: Emotion; shape: Shape | null; gesture: AnyGesture | null; gaze: number };
 };
 
 export async function createRig(canvas: HTMLCanvasElement): Promise<Rig> {
@@ -69,7 +69,7 @@ export async function createRig(canvas: HTMLCanvasElement): Promise<Rig> {
 
   let emotion: Emotion = "neutral";
   let blend = 1;
-  let hand: { gesture: Gesture; at: number; end: number } | null = null;
+  let hand: { gesture: AnyGesture; at: number; end: number } | null = null;
   let reach = 0; // 0: normal view, 1: widened for the hand
   let readMouth: (dt: number) => Shape | null = () => null;
   let shape: Shape | null = null;
@@ -99,7 +99,8 @@ export async function createRig(canvas: HTMLCanvasElement): Promise<Rig> {
     apply(puppet.breath(idle));
     apply(puppet.armDown(idle));
     puppet.face(apply, { emotion, blend, dt, idle, shape, calm: calm.matches });
-    if (hand && handShown > 0) apply({ animation: puppet.hands[hand.gesture].animation, time: handTime(puppet.hands[hand.gesture].steps, hand.at) });
+    const moving = hand && handShown > 0 && puppet.hands[hand.gesture];
+    if (hand && moving) apply({ animation: moving.animation, time: handTime(moving.steps, hand.at) });
     apply(shape === null ? puppet.rest[emotion] : puppet.mouths[shape]);
     stage.artboard.advance(dt);
 
@@ -158,7 +159,9 @@ export async function createRig(canvas: HTMLCanvasElement): Promise<Rig> {
     },
     setEmotion(e) { if (e === emotion) return; emotion = e; restart(); },
     gesture(g) {
-      if (g && !calm.matches) hand = { gesture: g, at: -HAND_DELAY, end: puppet.hands[g].steps.at(-1)![0] };
+      const next = g && puppet.hands[g];
+      if (g && !next) return; // this character has no such movement
+      if (g && next && !calm.matches) hand = { gesture: g, at: -HAND_DELAY, end: next.steps.at(-1)![0] };
       else if (hand) hand.end = Math.min(hand.end, hand.at + ARM_FADE_SECONDS * Math.max(0, Math.min(1, hand.at / ARM_FADE_SECONDS)));
     },
     onMouth(read) { readMouth = read; },
