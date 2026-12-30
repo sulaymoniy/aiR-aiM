@@ -43,10 +43,11 @@
         <label><input type="radio" name="who" value="morty" checked><span class="pick-morty"><img class="sticker" src="/face-morty.png" alt="" width="36" height="36">Morty</span></label>
         <label><input type="radio" name="who" value="rick"><span class="pick-rick"><img class="sticker" src="/face-rick.png" alt="" width="36" height="36">Rick</span></label>
       </fieldset>
-      <fieldset>
-        <legend>Pick your grade</legend>
+      <fieldset id="levels">
+        <legend id="level-hint">Pick your level</legend>
         <label><input type="radio" name="grade" value="4" checked><span>Grade 4</span></label>
         <label><input type="radio" name="grade" value="7"><span>Grade 7</span></label>
+        <label class="fight"><input type="radio" name="grade" value="fight"><span>Fight To Talk</span></label>
       </fieldset>
       <button class="go" id="talk" aria-label="Waking up" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
       <p class="note" id="start-note" role="alert"></p>
@@ -54,6 +55,7 @@
     </section>
 
     <section class="panel" id="chat" aria-label="Conversation">
+      <p id="round" class="round" hidden></p>
       <p id="caption" class="caption" aria-live="polite"></p>
       <p id="heard" class="heard"></p>
       <dl id="fix" class="fix" hidden>
@@ -61,6 +63,16 @@
         <div><dt>Better way</dt><dd id="fix-new"></dd></div>
         <p id="fix-why"></p>
       </dl>
+      <div id="score" class="score" hidden>
+        <p class="total"><b id="total"></b> out of 15</p>
+        <dl>
+          <div><dt>Reasons</dt><dd id="s-reasons"></dd></div>
+          <div><dt>Examples</dt><dd id="s-examples"></dd></div>
+          <div><dt>Answering back</dt><dd id="s-answers"></dd></div>
+        </dl>
+        <p><b>Best moment:</b> <span id="s-best"></span></p>
+        <p><b>Next time:</b> <span id="s-next"></span></p>
+      </div>
       <p id="note" class="note" role="alert"></p>
       <div class="controls">
         <button id="replay" class="small">Replay</button>

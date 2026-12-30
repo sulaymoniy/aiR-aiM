@@ -69,6 +69,8 @@ fieldset input { position: absolute; z-index: 1; opacity: 0; inset: 0; width: 10
 fieldset span { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--field); font-weight: 600; transition: border-color .15s, background .15s; }
 fieldset input:checked + span { border-color: var(--main); box-shadow: inset 0 0 0 1px var(--main); background: color-mix(in srgb, var(--main) 13%, var(--field)); }
 fieldset input:focus-visible + span { outline: 2px solid #fff; outline-offset: 3px; }
+.fight { flex: 1.35 !important; }
+#levels span { padding: 8px 4px; white-space: nowrap; }
 .sticker { flex: none; width: 36px; height: 36px; border-radius: 50%; }
 .go { width: 100%; min-height: 60px; border: 0; border-radius: 16px; background: var(--main); color: var(--ink); font-weight: 700; }
 .go:hover:not(:disabled), .mic:hover:not(:disabled) { opacity: .9; }
@@ -99,6 +101,15 @@ i { font-style: normal; }
 .fix dd { margin: 0; overflow-wrap: anywhere; }
 .fix div + div dd { color: var(--main); font-weight: 600; }
 .fix p { margin: 6px 0 0; font-size: 14px; color: var(--soft); }
+.round { width: fit-content; margin: 0 auto 10px; padding: 3px 12px; border-radius: 6px; background: var(--main); color: var(--ink); font-size: 14px; font-weight: 700; }
+.score { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--main); border-radius: 10px; background: var(--field); text-align: left; }
+.score p { margin: 6px 0 0; font-size: 15px; }
+.score .total { margin: 0 0 6px; font-size: 16px; color: var(--soft); }
+.total b { font-size: 28px; line-height: 1; color: var(--main); }
+.score dl { margin: 0; }
+.score div { display: flex; justify-content: space-between; }
+.score dd { margin: 0; color: var(--main); letter-spacing: 3px; }
+.score p > b:first-child { color: var(--main); }
 .controls { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 16px; }
 .small { min-width: 84px; min-height: 48px; padding: 0 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--field); font-size: 16px; }
 .small:hover:not(:disabled) { background: #241e30; }
@@ -127,5 +138,13 @@ i { font-style: normal; }
   .box { height: 54px; }
   .panel { flex: 1 1 40%; min-width: 0; }
   #chat .caption, #chat .heard { text-align: left; }
+  .round { margin-left: 0; }
+}
+/* The score is on screen: nothing may cover it, and there is nothing left to type. */
+#chat:has(.score:not([hidden])) .controls { position: static; }
+#chat:has(.score:not([hidden])) :is(.heard, #type-form) { display: none; }
+@media (min-width: 900px), (orientation: landscape) and (max-height: 560px) {
+  .ship:has(.score:not([hidden])) { align-items: flex-start; }
+  .ship:has(.score:not([hidden])) .tv { position: sticky; top: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }

@@ -1,6 +1,6 @@
-import type { Correction, Emotion } from "../shared/types.ts";
+import type { Correction, Emotion, Score } from "../shared/types.ts";
 
-export type Draft = { reply: string; emotion: Emotion; correction: Correction | null };
+export type Draft = { reply: string; emotion: Emotion; correction: Correction | null; score?: Score | null };
 
 const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, "").replace(/\s+/g, " ").trim();
 
@@ -60,7 +60,7 @@ export function tidy(draft: Draft): Draft {
   const c = draft.correction;
   const correction = c && plain(c.original) && plain(c.corrected) && plain(c.original) !== plain(c.corrected) ? c : null;
   const emotion = correction && (draft.emotion === "annoyed" || draft.emotion === "bored") ? "curious" : draft.emotion;
-  return { reply, emotion, correction };
+  return { reply, emotion, correction, score: draft.score ?? null };
 }
 
 /** Turns a big feeling into a small one, for the answers between the big ones. */

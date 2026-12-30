@@ -24,6 +24,8 @@ Missing keys are fine: the app uses practice replies and a sample voice and says
 | `ANTHROPIC_MODEL` | Optional. Defaults to `claude-haiku-5-5` |
 | `FISH_AUDIO_TTS_MODEL` | Optional. Defaults to `s3-pro`. `s3-pro-free` is free for testing, under Fish Audio's fair-use limits |
 
+**Fight To Talk** is the third choice next to Grade 4 and Grade 7, for good speakers. The character opens with a claim, the child picks a side, and the character argues the other one. After 5 answers the child gets up to 15 points for reasons, examples and answering back. Nothing is corrected. The rules are in `src/server/debate.ts`. One debate uses 6 of the daily turns.
+
 Phones only allow the microphone on `https://` pages, so test phones on the Railway address.
 
 ## Put it on Railway

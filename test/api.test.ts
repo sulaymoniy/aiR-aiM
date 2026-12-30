@@ -121,3 +121,14 @@ test("a failed AI call gives a safe error and logs nothing private", async () =>
     assert.ok(!logs.join().includes("banana"));
   } finally { console.error = original; }
 });
+test("Fight To Talk: five rounds without corrections, and a score only at the end", async () => {
+  const s = await start({ FAMILY_ACCESS_CODE: "" });
+  const messages: { role: string; content: string }[] = [];
+  for (let round = 0; round <= 5; round++) {
+    const turn = (await (await s.post("/api/chat", { grade: "fight", messages })).json()) as Turn;
+    assert.equal(turn.correction, null);
+    assert.equal(Boolean(turn.score), round === 5, `round ${round}`);
+    messages.push({ role: "assistant", content: turn.reply }, { role: "user", content: "I goed to school and it was too much. " + "x".repeat(500) });
+  }
+  assert.equal((await s.post("/api/chat", { grade: "fight", messages })).status, 400); // no sixth round
+});

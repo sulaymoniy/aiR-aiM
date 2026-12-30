@@ -1,3 +1,4 @@
+import { DEBATE_ROUNDS } from "../shared/types.ts";
 import type { Think } from "./claude.ts";
 import type { Draft } from "./reply.ts";
 
@@ -15,6 +16,15 @@ const REPLIES: Draft[] = [
   { reply: "Oh man, waiting in line is the most boring thing ever. What do you do when you're bored?", emotion: "bored", correction: null },
   { reply: "Okay, that's pretty cool. So what would you do next?", emotion: "neutral", correction: null },
 ];
+const DEBATE: Draft[] = [
+  { reply: "Here's a big one: homework should be banned. Do you agree or disagree, and why?", emotion: "curious", correction: null },
+  { reply: "Okay, then I'm on the other side. Practice makes hard things easy. How would you get better without it?", emotion: "neutral", correction: null },
+  { reply: "Fair point, but ten minutes a day isn't much. What would you even do with the extra time?", emotion: "curious", correction: null },
+  { reply: "Hmm, that's a good one. Still, some kids need more time than a lesson gives. What about them?", emotion: "surprised", correction: null },
+  { reply: "I hear you, but teachers can't see what you learned if you never show it. So how would they know?", emotion: "neutral", correction: null },
+  { reply: "All right, you made me think. Your best move was turning my own point around. Good fight!", emotion: "happy", correction: null,
+    score: { reasons: 4, examples: 3, answers: 5, best: "You turned my point about practice around.", next: "Add one real example from your own day." } },
+];
 const MISTAKES: [RegExp, string, string][] = [
   [/\bgoed to (park|zoo)\b/i, "went to the $1", "The past of 'go' is 'went'."],
   [/\bgoed\b/i, "went", "The past of 'go' is 'went'."],
@@ -22,8 +32,9 @@ const MISTAKES: [RegExp, string, string][] = [
   [/\beated\b/i, "ate", "The past of 'eat' is 'ate'."],
 ];
 
-export const mockThink: Think = async ({ messages, recentOpeners, mayCorrect }) => {
+export const mockThink: Think = async ({ grade, messages, recentOpeners, mayCorrect }) => {
   await new Promise((r) => setTimeout(r, 500));
+  if (grade === "fight") return DEBATE[Math.min(messages.length / 2, DEBATE_ROUNDS)]!;
   if (!messages.length) {
     const fresh = OPENERS.filter((o) => !recentOpeners.includes(o.reply));
     const pool = fresh.length ? fresh : OPENERS;

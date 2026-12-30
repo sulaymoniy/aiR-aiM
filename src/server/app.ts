@@ -5,7 +5,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
-import { CHARACTERS, type Turn } from "../shared/types.ts";
+import { CHARACTERS, DEBATE_ROUNDS, type Turn } from "../shared/types.ts";
 import { createClaude, type Think } from "./claude.ts";
 import type { Config } from "./config.ts";
 import { createFish } from "./fish.ts";
@@ -15,7 +15,7 @@ import { createDailyLimit, createSigner, sameText } from "./security.ts";
 
 const ChatBody = z.object({
   who: z.enum(CHARACTERS).default("morty"),
-  grade: z.enum(["4", "7"]),
+  grade: z.enum(["4", "7", "fight"]),
   /** The browser allows a correction in at most 1 answer in 5. */
   mayCorrect: z.boolean().default(true),
   /** The browser allows a big feeling in at most 1 answer in 4. */
@@ -23,9 +23,9 @@ const ChatBody = z.object({
   recentOpeners: z.array(z.string().max(600)).max(8).default([]),
   // Alternates character, child, character, child. Empty means "please start".
   messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(600) })).max(24)
-    .refine((m) => m.every((x, i) => x.role === (i % 2 ? "user" : "assistant")) && m.length % 2 === 0)
-    .refine((m) => m.every((x) => x.role === "assistant" || x.content.length <= 400)),
+    .refine((m) => m.every((x, i) => x.role === (i % 2 ? "user" : "assistant")) && m.length % 2 === 0),
 });
+const MAX_WORDS = { "4": 400, "7": 400, fight: 600 }; // letters in one answer; debaters talk longer
 const SpeechBody = z.object({ token: z.string().max(3000), slow: z.boolean().default(false) });
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
@@ -84,14 +84,16 @@ export function createApp(config: Config, overrides: { think?: Think } = {}) {
   app.post("/api/chat", family, limit(20, 1), json, async (req, res) => {
     const body = ChatBody.safeParse(req.body);
     if (!body.success) { res.status(400).json({ error: "bad_message" }); return; }
-    const { who } = body.data;
+    const { who, grade, messages } = body.data;
+    if (messages.some((m) => m.role === "user" && m.content.length > MAX_WORDS[grade])) { res.status(400).json({ error: "bad_message" }); return; }
+    if (grade === "fight" && messages.length > DEBATE_ROUNDS * 2) { res.status(400).json({ error: "bad_message" }); return; }
     if (who === "rick" && !hasRick) { res.status(400).json({ error: "bad_message" }); return; }
     if (!takeDaily()) { res.status(429).json({ error: "daily_limit" }); return; }
     const draft = tidy(await think(body.data));
     const { mayFeelBig } = body.data;
     if (!mayFeelBig) draft.emotion = soften(draft.emotion);
     if (!draft.reply) throw new Error("Empty reply");
-    const turn: Turn = { ...draft, speech: splitSpeech(draft.reply).map((t) => signer.speech(`${who}:${withVoice(t, mayFeelBig ? draft.emotion : "neutral")}`)) };
+    const turn: Turn = { ...draft, score: draft.score ?? null, speech: splitSpeech(draft.reply).map((t) => signer.speech(`${who}:${withVoice(t, mayFeelBig ? draft.emotion : "neutral")}`)) };
     res.json(turn);
   });
 
@@ -113,7 +115,7 @@ export function createApp(config: Config, overrides: { think?: Think } = {}) {
     if (!Buffer.isBuffer(req.body) || req.body.length < 1000) { res.status(400).json({ error: "no_audio" }); return; }
     if (!fish) { res.json({ text: "Yesterday I goed to park", mock: true }); return; }
     if (!takeDailyListen()) { res.status(429).json({ error: "daily_limit" }); return; }
-    res.json({ text: (await fish.transcribe(req.body, req.headers["content-type"] ?? "audio/webm")).slice(0, 400) });
+    res.json({ text: (await fish.transcribe(req.body, req.headers["content-type"] ?? "audio/webm")).slice(0, 600) });
   });
   app.use("/api", (_req, res) => { res.status(404).json({ error: "not_found" }); });
 

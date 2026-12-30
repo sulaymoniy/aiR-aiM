@@ -1,3 +1,4 @@
+import { cleanScore, debatePrompt } from "../src/server/debate.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { hasReassurance, isAboutLatest, splitSpeech, tidy, withoutReassurance, firstSentences, withoutQuestions } from "../src/server/reply.ts";
@@ -123,4 +124,11 @@ test("daily limit resets the next day", () => {
   assert.equal(take(), true); assert.equal(take(), false);
   now = new Date("2026-01-02T10:00:00Z");
   assert.equal(take(), true);
+});
+test("debate points stay between 1 and 5, and only the last round asks for a score", () => {
+  const score = cleanScore({ reasons: 9, examples: 0, answers: 3.4, best: " Good. ", next: "More." });
+  assert.deepEqual(score, { reasons: 5, examples: 1, answers: 3, best: "Good.", next: "More." });
+  assert.equal(cleanScore(null), null);
+  assert.match(debatePrompt("morty", 4), /Set score to null\./);
+  assert.match(debatePrompt("rick", 5), /Score the child/);
 });

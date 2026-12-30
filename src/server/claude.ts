@@ -1,8 +1,9 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
-import { EMOTIONS, type Character, type ChatMessage, type Grade } from "../shared/types.ts";
+import { EMOTIONS, type Character, type ChatMessage, type Level, DEBATE_ROUNDS } from "../shared/types.ts";
 import type { Config } from "./config.ts";
+import { cleanScore, debateOpener, DebateOutput, debatePrompt, pickDebate } from "./debate.ts";
 import { openerRequest, pickTopic, systemPrompt } from "./prompt.ts";
 import { firstSentences, hasReassurance, isAboutLatest, withoutQuestions, withoutReassurance, type Draft } from "./reply.ts";
 
@@ -16,11 +17,30 @@ const Output = z.object({
   next: z.string().describe("What you say to continue the chat: one short question, or one short thought of your own when your rules say this turn has no question. No grammar talk."),
 });
 
-export type Think = (input: { who: Character; grade: Grade; messages: ChatMessage[]; recentOpeners: string[]; mayCorrect: boolean }) => Promise<Draft>;
+export type Think = (input: { who: Character; grade: Level; messages: ChatMessage[]; recentOpeners: string[]; mayCorrect: boolean }) => Promise<Draft>;
 
 export function createClaude(config: Config): Think {
   const client = new Anthropic({ apiKey: config.anthropicKey, authToken: null, baseURL: "https://api.anthropic.com", timeout: 20_000, maxRetries: 1 });
+
+  async function debate(who: Character, messages: ChatMessage[], recentOpeners: string[]): Promise<Draft> {
+    const round = messages.length / 2;
+    const response = await client.messages.parse({
+      model: config.anthropicModel,
+      max_tokens: 2000,
+      system: debatePrompt(who, Math.max(1, round)),
+      messages: messages.length
+        ? [{ role: "user", content: "[The debate is starting. Speak first.]" }, ...messages]
+        : [{ role: "user", content: debateOpener(pickDebate(), recentOpeners) }],
+      output_config: { effort: "low", format: zodOutputFormat(DebateOutput) },
+    });
+    if (response.stop_reason === "refusal") return { reply: "Let's leave that one alone and get back to our debate. What's your best reason?", emotion: "neutral", correction: null };
+    if (response.stop_reason !== "end_turn" || !response.parsed_output) throw new Error(`Claude stopped early: ${response.stop_reason}`);
+    const { reply, emotion, score } = response.parsed_output;
+    return { reply, emotion, correction: null, score: round >= DEBATE_ROUNDS ? cleanScore(score) : null };
+  }
+
   return async ({ who, grade, messages, recentOpeners, mayCorrect }) => {
+    if (grade === "fight") return debate(who, messages, recentOpeners);
     const reassured = messages.some((m) => m.role === "assistant" && hasReassurance(m.content));
     // Left alone, he ends every turn with a question, which feels like an interview.
     const recent = messages.filter((m) => m.role === "assistant").slice(-2);

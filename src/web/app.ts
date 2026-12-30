@@ -1,4 +1,4 @@
-import type { Character, ChatMessage, Grade, Turn } from "../shared/types.ts";
+import { DEBATE_ROUNDS, type Character, type ChatMessage, type Level, type Score, type Turn } from "../shared/types.ts";
 import { createGestures, type Gesture } from "./gesture.ts";
 import { createCorrectionPace, createFeelingPace, createNosePace } from "./pace.ts";
 import { setUpIntro } from "./intro.ts";
@@ -12,7 +12,7 @@ const el = {
   talk: $<HTMLButtonElement>("talk"), startNote: $("start-note"), caption: $("caption"), heard: $("heard"), note: $("note"),
   fix: $("fix"), fixOld: $("fix-old"), fixNew: $("fix-new"), fixWhy: $("fix-why"), replay: $<HTMLButtonElement>("replay"),
   slow: $<HTMLButtonElement>("slow"), mic: $<HTMLButtonElement>("mic"), micText: $("mic-text"), typed: $<HTMLInputElement>("typed"),
-  mock: $("mock"), who: $("who"),
+  mock: $("mock"), who: $("who"), round: $("round"), score: $("score"), levels: $("levels"), levelHint: $("level-hint"),
 };
 
 type State = "idle" | "listening" | "thinking" | "speaking";
@@ -35,7 +35,9 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)");
 let rig: Rig;
 let speaker: Speaker | null = null;
 let state: State = "idle";
-let grade: Grade = "4";
+let grade: Level = "4";
+/** The debate has had its last round. Talk starts a new one. */
+let over = false;
 let who: Character = "morty";
 let messages: ChatMessage[] = [];
 let recording: Recording | null = null;
@@ -63,7 +65,7 @@ function setState(next: State) {
   if (pondering && next !== "thinking") { pondering = false; rig.gesture(null); }
   state = next;
   document.body.dataset.state = next;
-  el.status.textContent = document.body.dataset.screen === "chat" ? STATUS[next] : "";
+  el.status.textContent = document.body.dataset.screen !== "chat" ? "" : over && next === "idle" ? "Tap Talk to go again" : STATUS[next];
   document.body.dataset.live = String(live);
   const word = live ? "End" : "Talk";
   if (el.micText.dataset.word !== word) { el.micText.dataset.word = word; setRollingText(el.micText, word); }
@@ -103,7 +105,7 @@ function begin(): () => boolean {
   return () => mine === run;
 }
 
-const openersKey = () => (who === "morty" ? "openers" : `openers-${who}`);
+const openersKey = () => (who === "morty" ? "openers" : `openers-${who}`) + (grade === "fight" ? "-fight" : "");
 function readOpeners(): string[] {
   try { const v: unknown = JSON.parse(localStorage.getItem(openersKey()) ?? "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(-8) : []; }
   catch { return []; }
@@ -155,6 +157,22 @@ function showFix(turn: Turn | null) {
   if (c) { el.fixOld.textContent = c.original; el.fixNew.textContent = c.corrected; el.fixWhy.textContent = c.reason; }
 }
 
+/** Which round the child is in, or the score after the last one. */
+function showDebate(answers: number, score: Score | null = null) {
+  el.round.hidden = grade !== "fight";
+  el.round.textContent = over ? "Fight over" : `Round ${Math.min(answers + 1, DEBATE_ROUNDS)} of ${DEBATE_ROUNDS}`;
+  el.score.hidden = !score;
+  if (!score) return;
+  $("total").textContent = String(score.reasons + score.examples + score.answers);
+  for (const part of ["reasons", "examples", "answers"] as const) {
+    const cell = $(`s-${part}`);
+    cell.textContent = `${"●".repeat(score[part])}${"○".repeat(5 - score[part])}`;
+    cell.setAttribute("aria-label", `${score[part]} out of 5`);
+  }
+  $("s-best").textContent = score.best;
+  $("s-next").textContent = score.next;
+}
+
 async function takeTurn(text: string | null, current: () => boolean) {
   say("");
   showFix(null);
@@ -162,9 +180,10 @@ async function takeTurn(text: string | null, current: () => boolean) {
   rig.setEmotion(pondering ? "curious" : "neutral"); // no thinking face every time
   el.heard.textContent = text ? `You: ${text}` : "";
   const next: ChatMessage[] = text ? [...messages, { role: "user", content: text }] : [];
+  if (!text) { over = false; showDebate(0); }
   try {
     // An even number of recent messages, so the list always starts with the character.
-    const turn = (await (await post("/api/chat", { who, grade, mayCorrect: corrections.allowed(), mayFeelBig: feelings.allowed(), messages: next.slice(-20), recentOpeners: readOpeners() }, abort.signal)).json()) as Turn;
+    const turn = (await (await post("/api/chat", { who, grade, mayCorrect: grade !== "fight" && corrections.allowed(), mayFeelBig: feelings.allowed(), messages: next.slice(-20), recentOpeners: readOpeners() }, abort.signal)).json()) as Turn;
     if (!current()) return;
     messages = [...next, { role: "assistant", content: turn.reply }];
     feelings.answered(turn.emotion);
@@ -173,6 +192,9 @@ async function takeTurn(text: string | null, current: () => boolean) {
     el.caption.textContent = turn.reply;
     if (!calm.matches) el.caption.animate([{ opacity: 0 }, { opacity: 1 }], 300);
     showFix(turn);
+    const answers = messages.filter((m) => m.role === "user").length;
+    if (grade === "fight" && answers >= DEBATE_ROUNDS) { over = true; live = false; }
+    showDebate(answers, turn.score);
     rig.setEmotion(turn.emotion);
     // One hand movement per turn is enough.
     move = pondering ? null : gestures.pick({ emotion: turn.emotion, opener: !text, correcting: Boolean(turn.correction) });
@@ -212,7 +234,7 @@ async function listen() {
   rig.setEmotion(pondering ? "curious" : "neutral"); // no thinking face every time
   try {
     const res = await api("/api/listen", { method: "POST", headers: { "Content-Type": audio.type }, body: audio, signal: abort.signal });
-    const { text } = (await res.json()) as { text: string };
+    const text = ((await res.json()) as { text: string }).text.slice(0, grade === "fight" ? 600 : 400);
     if (!current()) return;
     if (!/[\p{L}\p{N}]/u.test(text)) { quiet(); return; }
     silences = 0;
@@ -236,7 +258,8 @@ el.mic.onclick = () => {
   silences = 0;
   say("");
   void speaker!.unlock().catch(() => {});
-  // If the opener failed there is no chat yet, so the character starts again.
+  // If the opener failed there is no chat yet, so the character starts again. A finished debate starts over too.
+  if (over) { messages = []; last = null; feelings = createFeelingPace(); }
   if (messages.length) void listen(); else void takeTurn(null, begin());
 };
 el.replay.onclick = () => { if (last) { const current = begin(); say(""); void speak(current); } };
@@ -247,7 +270,7 @@ el.slow.onclick = () => {
 $("type-form").onsubmit = (e) => {
   e.preventDefault();
   const text = el.typed.value.trim();
-  if (!text || state === "thinking" || !messages.length) return;
+  if (!text || state === "thinking" || !messages.length || over) return;
   el.typed.value = "";
   silences = 0;
   const current = begin();
@@ -258,11 +281,12 @@ el.talk.onclick = () => {
   speaker ??= createSpeaker();
   const unlocked = speaker.unlock(); // must happen inside the tap
   rig.onMouth((dt) => speaker!.mouth(dt));
-  grade = document.querySelector<HTMLInputElement>("input[name=grade]:checked")!.value as Grade;
+  grade = document.querySelector<HTMLInputElement>("input[name=grade]:checked")!.value as Level;
   const current = begin();
   live = true; // this tap is the only one needed
   silences = 0;
   messages = [];
+  over = false;
   last = null;
   gestures = createGestures(Math.random, who === "rick");
   wantsNose = createNosePace();
@@ -317,6 +341,9 @@ async function wake(next: Character) {
   } catch { if (who === next) el.startNote.textContent = `${NAMES[next]} couldn't load. Please reload the page.`; }
   setTimeout(() => { if (who === next) document.body.dataset.changing = "false"; }, Math.max(0, 1000 - (performance.now() - from)));
 }
+el.levels.onchange = (e) => {
+  el.levelHint.textContent = (e.target as HTMLInputElement).value === "fight" ? `Debate me for ${DEBATE_ROUNDS} rounds, then get a score` : "Pick your level";
+};
 el.who.onchange = (e) => { void wake((e.target as HTMLInputElement).value as Character); };
 setUpRolling(document);
 setUpIntro();
