@@ -10,15 +10,7 @@
 </head>
 <body data-screen="loading" data-who="morty" data-changing="true" data-intro="start">
   <div id="intro">
-    <video id="movie" src="/intro.mp4" preload="auto" playsinline aria-hidden="true"></video>
-    <div class="i-stage">
-      <i class="i-ring"></i><i class="i-ring i-late"></i>
-      <img class="i-raspberry" src="/intro-raspberry.webp" alt="" width="760" height="974">
-      <img class="i-brackets" src="/intro-brackets.webp" alt="" width="420" height="513">
-      <img class="i-name" src="/intro-name.webp" alt="" width="1500" height="229">
-      <img class="i-logo" src="/intro-logo.webp" alt="aiR aiM" width="1500" height="303">
-      <p class="i-bar" aria-hidden="true">WARMING UP<i></i></p>
-    </div>
+    <canvas id="movie" role="img" aria-label="aiR aiM intro"></canvas>
     <button class="begin" id="begin">START</button>
   </div>
   <main class="ship" inert>
