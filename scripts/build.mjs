@@ -16,7 +16,6 @@ await Promise.all([
   cp("src/web/nebula.webp", "dist/public/nebula.webp"),
   cp("src/web/face-morty.png", "dist/public/face-morty.png"), // cropped from the .riv files
   cp("src/web/face-rick.png", "dist/public/face-rick.png"),
-  cp("node_modules/@fontsource/chewy/files/chewy-latin-400-normal.woff2", "dist/public/chewy.woff2"), // heading font, free license
   cp("src/web/lab.html", "dist/lab/lab.html"),
   cp("node_modules/@rive-app/canvas-advanced/rive.wasm", "dist/public/rive.wasm"),
   cp("node_modules/@rive-app/canvas-advanced/rive_fallback.wasm", "dist/public/rive_fallback.wasm"),

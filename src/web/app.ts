@@ -296,10 +296,7 @@ async function wake(next: Character) {
   document.body.dataset.who = next; // colors the big button
   document.querySelector<HTMLInputElement>(`input[name=who][value=${next}]`)!.checked = true;
   el.talk.disabled = true;
-  // Radio static covers the window until the new character is ready, and for at least a moment.
-  document.body.dataset.tuning = "true";
-  const from = performance.now();
-  const tuned = () => setTimeout(() => { if (who === next) document.body.dataset.tuning = "false"; }, Math.max(0, 450 - (performance.now() - from)));
+  document.body.dataset.changing = "true"; // fades the old character out
   el.talk.setAttribute("aria-label", `Waking ${NAMES[next]} up`); // the button itself only shows a microphone
   el.startNote.textContent = "";
   try {
@@ -311,7 +308,7 @@ async function wake(next: Character) {
     el.talk.disabled = false;
     el.talk.setAttribute("aria-label", `Talk to ${NAMES[next]}`);
   } catch { if (who === next) el.startNote.textContent = `${NAMES[next]} couldn't load. Please reload the page.`; }
-  tuned();
+  if (who === next) document.body.dataset.changing = "false";
 }
 el.who.onchange = (e) => { void wake((e.target as HTMLInputElement).value as Character); };
 enter().catch(() => { show("start"); el.startNote.textContent = MESSAGES.offline!; });
