@@ -296,7 +296,9 @@ async function wake(next: Character) {
   document.body.dataset.who = next; // colors the big button
   document.querySelector<HTMLInputElement>(`input[name=who][value=${next}]`)!.checked = true;
   el.talk.disabled = true;
-  document.body.dataset.changing = "true"; // fades the old character out
+  // The TV shows its warming-up screen until the character is ready, and long enough to be seen.
+  document.body.dataset.changing = "true";
+  const from = performance.now();
   el.talk.setAttribute("aria-label", `Waking ${NAMES[next]} up`); // the button itself only shows a microphone
   el.startNote.textContent = "";
   try {
@@ -308,7 +310,7 @@ async function wake(next: Character) {
     el.talk.disabled = false;
     el.talk.setAttribute("aria-label", `Talk to ${NAMES[next]}`);
   } catch { if (who === next) el.startNote.textContent = `${NAMES[next]} couldn't load. Please reload the page.`; }
-  if (who === next) document.body.dataset.changing = "false";
+  setTimeout(() => { if (who === next) document.body.dataset.changing = "false"; }, Math.max(0, 1000 - (performance.now() - from)));
 }
 el.who.onchange = (e) => { void wake((e.target as HTMLInputElement).value as Character); };
 enter().catch(() => { show("start"); el.startNote.textContent = MESSAGES.offline!; });

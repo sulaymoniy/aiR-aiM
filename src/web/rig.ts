@@ -113,6 +113,11 @@ export async function createRig(canvas: HTMLCanvasElement): Promise<Rig> {
     const wide = smooth(reach);
     const between = (side: keyof Box) => puppet.frame[side] + (puppet.handFrame[side] - puppet.frame[side]) * wide;
     const view: Box = { minX: between("minX"), minY: between("minY"), maxX: between("maxX"), maxY: between("maxY") };
+    // On a wide screen, zoom out until the face, or the raised hand, fits from top to bottom.
+    // The page paints the character's own background color in the space at the sides.
+    const tall = (view.maxY - view.minY) * (0.72 + 0.04 * wide);
+    const extra = (tall * w) / h - (view.maxX - view.minX);
+    if (extra > 0) { view.minX -= extra / 2; view.maxX += extra / 2; view.maxY = view.minY + tall; }
     const draw = (to: typeof renderer) => {
       to.clear();
       to.save();

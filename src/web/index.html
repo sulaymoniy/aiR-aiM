@@ -8,11 +8,18 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/style.css">
 </head>
-<body data-screen="loading" data-who="morty">
+<body data-screen="loading" data-who="morty" data-changing="true">
   <main class="ship">
-    <div class="window">
-      <canvas id="stage" role="img" aria-label="Morty"></canvas>
-      <p id="status" class="status" role="status"></p>
+    <div class="tv">
+      <div class="window">
+        <canvas id="stage" role="img" aria-label="Morty"></canvas>
+        <div class="warming" aria-hidden="true"><span>WARMING UP</span><i></i></div>
+        <p id="status" class="status" role="status"></p>
+      </div>
+      <div class="shelf" aria-hidden="true">
+        <svg class="box" viewBox="0 0 132 62" stroke="#0a0c0d" stroke-width="2.500" stroke-linejoin="round"><path class="lamp" d="M25 22v-8a9 9 0 0 1 18 0v8z"/><path d="M21 21h26v6H21z" fill="#59686b"/><path d="M12 27h108l8 9v22H4V36z" fill="#3b484b"/><path d="M4 36h124v22H4z" fill="#2a3436"/><path d="M16 43h58v7H16z" fill="#0f1415"/><circle cx="90" cy="47" r="5.500" fill="#59686b"/><path d="M104 44h14M104 50h14" stroke="#64e08a"/></svg>
+        <svg class="stand" viewBox="0 0 220 46" stroke="#0a0c0d" stroke-width="2.500" stroke-linejoin="round"><path d="M82 0h56l3 32H79z" fill="#2a3436"/><path d="M26 31h168l20 11v3H6v-3z" fill="#3b484b"/></svg>
+      </div>
     </div>
 
     <section class="panel" id="locked" aria-label="Family code">
