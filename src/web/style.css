@@ -65,6 +65,15 @@ form input { width: 100%; min-width: 0; min-height: 48px; padding: 0 16px; borde
 form input::placeholder { color: var(--soft); opacity: 1; }
 #code-form { display: grid; gap: 10px; }
 
+/* Rolling words, see roll.ts */
+i { font-style: normal; }
+.roll { display: inline-flex; overflow: hidden; line-height: 1.35; vertical-align: bottom; }
+.cell { position: relative; display: block; white-space: pre; transition: transform .3s cubic-bezier(.3, .7, .2, 1) calc(var(--n) * 18ms); }
+.cell > i { display: block; }
+.cell > i + i { position: absolute; left: 0; top: 100%; }
+@media (hover: hover) { button:hover:not(:disabled) .cell, label:hover .cell { transform: translateY(-100%); } }
+.tapped:not(:disabled) .cell { transform: translateY(-100%); }
+
 /* Chat */
 .caption { margin: 0 0 12px; font-size: clamp(19px, 5vw, 24px); font-weight: 500; line-height: 1.35; text-wrap: balance; }
 .heard { margin: 0 0 16px; font-size: 16px; color: var(--soft); overflow-wrap: anywhere; }
@@ -88,7 +97,8 @@ form input::placeholder { color: var(--soft); opacity: 1; }
 [data-live="true"] .icon-end { display: block !important; }
 [data-live="true"] .icon-talk { display: none; }
 #type-form { display: flex; gap: 12px; }
-.link { margin-top: 8px; min-height: 44px; border: 0; background: none; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; }
+.link { margin-top: 8px; min-height: 44px; border: 0; background: none; color: var(--soft); }
+.link .roll { border-bottom: 1px solid; }
 .credit { margin: 12px 0 0; font-size: 14px; color: var(--soft); }
 .hidden-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 

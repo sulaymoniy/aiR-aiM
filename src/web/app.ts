@@ -2,6 +2,7 @@ import type { Character, ChatMessage, Grade, Turn } from "../shared/types.ts";
 import { createGestures, type Gesture } from "./gesture.ts";
 import { createCorrectionPace, createFeelingPace, createNosePace } from "./pace.ts";
 import { createRig, type Rig } from "./rig.ts";
+import { setRollingText, setUpRolling } from "./roll.ts";
 import { createSpeaker, record, type Recording, type Speaker } from "./voice.ts";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -63,7 +64,8 @@ function setState(next: State) {
   document.body.dataset.state = next;
   el.status.textContent = document.body.dataset.screen === "chat" ? STATUS[next] : "";
   document.body.dataset.live = String(live);
-  el.micText.textContent = live ? "End" : "Talk";
+  const word = live ? "End" : "Talk";
+  if (el.micText.dataset.word !== word) { el.micText.dataset.word = word; setRollingText(el.micText, word); }
   el.mic.setAttribute("aria-label", live ? "End the chat" : "Talk");
   el.mic.disabled = !live && next === "thinking";
   el.replay.disabled = next === "thinking" || !last;
@@ -315,5 +317,6 @@ async function wake(next: Character) {
   setTimeout(() => { if (who === next) document.body.dataset.changing = "false"; }, Math.max(0, 1000 - (performance.now() - from)));
 }
 el.who.onchange = (e) => { void wake((e.target as HTMLInputElement).value as Character); };
+setUpRolling(document);
 enter().catch(() => { show("start"); el.startNote.textContent = MESSAGES.offline!; });
 if (new URLSearchParams(location.search).has("debug")) Object.assign(window, { rig: () => rig, chat: () => ({ who, ...rig.state(), state, live, turns: messages.length }) });
