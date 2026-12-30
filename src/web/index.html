@@ -3,15 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#10243d">
+  <meta name="theme-color" content="#1b1036">
   <title>[aiR aiM] talk in English</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/style.css">
 </head>
-<body data-screen="loading">
+<body data-screen="loading" data-who="morty">
+  <div class="space" aria-hidden="true">
+    <i class="stars"></i><i class="stars near"></i><i class="blob one"></i><i class="blob two"></i>
+    <svg class="planet dj" viewBox="0 0 120 120"><circle cx="60" cy="64" r="38" fill="#ff8a70"/><path d="M27 52q16 9 32 0t37 2M23 72q18 9 36 0t38 2" fill="none" stroke="#c9503f" stroke-width="6" stroke-linecap="round"/><path d="M20 64C16 8 104 8 100 64" fill="none" stroke="#efe7ff" stroke-width="7"/><rect x="10" y="54" width="17" height="30" rx="8" fill="#efe7ff"/><rect x="93" y="54" width="17" height="30" rx="8" fill="#efe7ff"/></svg>
+    <svg class="planet donut" viewBox="0 0 120 120"><circle cx="60" cy="60" r="32" fill="none" stroke="#a5673f" stroke-width="30"/><path d="M60 24c26 0 38 18 36 38-2 9-8 3-12 11-5 10-13 4-20 14-6 7-12-5-20-7-12-2-20-10-20-22 1-20 16-34 36-34z" fill="none" stroke="#ff9bd2" stroke-width="17" stroke-linejoin="round"/><path d="M40 28l6 5M80 27l-3 7M96 58l-7 2M28 62l7 1M78 86l-4-6" stroke="#fff3b0" stroke-width="5" stroke-linecap="round"/></svg>
+    <svg class="planet cube" viewBox="0 0 120 120"><path d="M60 14l42 22v46l-42 24-42-24V36z" fill="#6f7bf0"/><path d="M60 60l42-24v46l-42 24z" fill="#4a52c4"/><path d="M60 14l42 22-42 24-42-24z" fill="#a4b0ff"/><ellipse cx="38" cy="72" rx="7" ry="10" fill="#4a52c4"/><ellipse cx="66" cy="36" rx="10" ry="5" fill="#6f7bf0"/><path d="M60 36V6M52 10l8-6 8 6" fill="none" stroke="#efe7ff" stroke-width="4" stroke-linecap="round"/></svg>
+  </div>
   <main class="ship">
-    <div class="window">
-      <canvas id="stage" role="img" aria-label="Morty"></canvas>
+    <div class="porthole">
+      <div class="window">
+        <canvas id="stage" role="img" aria-label="Morty"></canvas>
+        <div class="static" aria-hidden="true"></div>
+      </div>
+      <div class="rim" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b><b></b><b></b><b></b></div>
+      <p class="on-air" aria-hidden="true">ON AIR</p>
       <p id="status" class="status" role="status"></p>
     </div>
 
@@ -29,8 +40,8 @@
       <h1 aria-label="aiR aiM"><span aria-hidden="true">[ai<svg class="letter letter-r" viewBox="0 0 50 56"><path d="M8 50V8h16a11.500 11.500 0 0 1 0 23H8"/><path class="bolt" d="M21 31l12 7-5 3 15 10"/></svg> ai<svg class="letter letter-m" viewBox="0 0 56 56"><path d="M7 9v41M17.500 13v17M28 23v17M38.500 13v17M49 9v41"/></svg>]</span></h1>
       <fieldset id="who" hidden>
         <legend>Who do you want to talk to?</legend>
-        <label><input type="radio" name="who" value="morty" checked><span class="pick-morty"><img class="sticker" src="/face-morty.png" alt="" width="46" height="46">Morty</span></label>
-        <label><input type="radio" name="who" value="rick"><span class="pick-rick"><img class="sticker" src="/face-rick.png" alt="" width="46" height="46">Rick</span></label>
+        <label><input type="radio" name="who" value="morty" checked><span class="pick-morty"><img class="sticker" src="/face-morty.png" alt="" width="54" height="54"><span class="channel"><small>Channel 1</small>Morty</span></span></label>
+        <label><input type="radio" name="who" value="rick"><span class="pick-rick"><img class="sticker" src="/face-rick.png" alt="" width="54" height="54"><span class="channel"><small>Channel 2</small>Rick</span></span></label>
       </fieldset>
       <fieldset>
         <legend>Pick your grade</legend>
@@ -51,6 +62,7 @@
         <p id="fix-why"></p>
       </dl>
       <p id="note" class="note" role="alert"></p>
+      <div class="waves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div class="controls">
         <button id="replay" class="small">Replay</button>
         <button id="mic" class="mic" aria-label="Talk">
