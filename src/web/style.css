@@ -46,12 +46,14 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; background: #e
 [data-state="listening"] .lamp { fill: #ffd0e6; filter: drop-shadow(0 0 9px #ff5fae) drop-shadow(0 0 4px #ff5fae); }
 
 /* Intro: body[data-intro] is start (the START button), play (the video) or done */
-#intro { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: #000; transition: opacity 1.2s ease-in-out .45s, visibility 0s 1.65s; }
+#intro { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; overflow: hidden; background: #000; transition: opacity 1.2s ease-in-out .45s, visibility 0s 1.65s; }
 [data-intro="done"] #intro { opacity: 0; visibility: hidden; pointer-events: none; }
 [data-intro="done"] .ship { animation: reveal 1.4s cubic-bezier(.2, .7, .2, 1) .45s both; }
 @keyframes reveal { from { opacity: 0; transform: scale(.96); } }
 #intro > * { grid-area: 1 / 1; }
-#movie { width: 100%; height: 100dvh; object-fit: contain; transition: opacity .5s ease-in-out; }
+/* The video is 926 x 456. Its logo sits at 423, 318, and that point goes in the middle of the screen.
+   --u is the size of one video pixel: as big as possible with all of the artwork in view. */
+#movie { --u: min(100vw / 570, 100dvh / 300, 2.1px); position: absolute; left: calc(50% - 423 * var(--u)); top: calc(50% - 318 * var(--u)); width: calc(926 * var(--u)); max-width: none; transition: opacity .5s ease-in-out; }
 [data-intro="done"] #movie { opacity: 0; } /* its logo leaves before the page arrives */
 [data-intro="start"] #movie, body:not([data-intro="start"]) .begin { visibility: hidden; }
 .begin { width: 190px; height: 82px; border: 0; border-radius: 24px / 16px; background: #fff; color: #111; font-size: 24px; transition: transform .33s; }
