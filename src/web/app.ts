@@ -14,7 +14,7 @@ const el = {
 };
 
 type State = "idle" | "listening" | "thinking" | "speaking";
-const STATUS: Record<State, string> = { idle: "Tap Talk to chat", listening: "Listening", thinking: "Thinking", speaking: "Talking" };
+const STATUS: Record<State, string> = { idle: "Tap Talk to chat", listening: "Your turn", thinking: "Thinking", speaking: "Talking" };
 const MESSAGES: Record<string, string> = {
   slow_down: "Whoa, that was fast! Wait a few seconds and try again.",
   daily_limit: "NAME is all talked out for today. Come back tomorrow!",
@@ -29,6 +29,7 @@ const MESSAGES: Record<string, string> = {
 const NAMES: Record<Character, string> = { morty: "Morty", rick: "Rick" };
 const SORRY = "Something went wrong on the ship. Please try again.";
 
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
 let rig: Rig;
 let speaker: Speaker | null = null;
 let state: State = "idle";
@@ -167,6 +168,7 @@ async function takeTurn(text: string | null, current: () => boolean) {
     if (text) corrections.answered(Boolean(turn.correction)); else saveOpener(turn.reply);
     last = { tokens: turn.speech, audio: new Map() };
     el.caption.textContent = turn.reply;
+    if (!calm.matches) el.caption.animate([{ opacity: 0 }, { opacity: 1 }], 300);
     showFix(turn);
     rig.setEmotion(turn.emotion);
     // One hand movement per turn is enough.
