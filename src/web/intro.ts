@@ -1,17 +1,20 @@
-// The opening: START, then the intro video, then the app. A tap during the video skips it.
+// The opening: START, then the intro, then the app. A tap during the intro skips it.
+// The pictures are moved by style.css. The sound comes from the intro video.
 
-/** The recording repeats the intro four times. This is the third time, where no mouse pointer is in the picture. */
-const FROM = 10.45;
-const TO = 13.6;
+/** The recording plays the intro four times. The third time starts here. */
+const SOUND_FROM = 10.45;
+const LENGTH_MS = 3300;
 
 export function setUpIntro() {
   const intro = document.getElementById("intro")!;
   const movie = document.getElementById("movie") as HTMLVideoElement;
   const main = document.querySelector("main")!;
-  const cue = () => { if (Math.abs(movie.currentTime - FROM) > 0.01) movie.currentTime = FROM; };
+  const playing = () => document.body.dataset.intro === "play";
+  const cue = () => { if (Math.abs(movie.currentTime - SOUND_FROM) > 0.01) movie.currentTime = SOUND_FROM; };
   if (movie.readyState > 0) cue(); else movie.addEventListener("loadedmetadata", cue, { once: true });
+
   const finish = () => {
-    if (document.body.dataset.intro === "done") return;
+    if (!playing()) return;
     document.body.dataset.intro = "done";
     movie.pause();
     main.inert = false;
@@ -20,17 +23,9 @@ export function setUpIntro() {
     e.stopPropagation(); // this tap must not count as a skip
     document.body.dataset.intro = "play";
     if (movie.readyState > 0) cue();
-    movie.play().catch(finish); // never leave anyone stuck here
+    movie.play().catch(() => {}); // without sound the intro still plays
+    setTimeout(finish, LENGTH_MS);
   });
-  intro.addEventListener("click", () => { if (document.body.dataset.intro === "play") finish(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.dataset.intro === "play") finish(); });
-  // Stop on the logo, before the next repeat begins. "timeupdate" alone comes too rarely.
-  const watch = () => {
-    if (document.body.dataset.intro !== "play") return;
-    if (movie.currentTime >= TO) finish(); else setTimeout(watch, 25);
-  };
-  movie.addEventListener("playing", watch);
-  movie.addEventListener("timeupdate", () => { if (document.body.dataset.intro === "play" && movie.currentTime >= TO) finish(); });
-  movie.addEventListener("ended", finish);
-  movie.addEventListener("error", () => { if (document.body.dataset.intro === "play") finish(); });
+  intro.addEventListener("click", finish);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") finish(); });
 }

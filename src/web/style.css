@@ -51,11 +51,34 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; background: #e
 [data-intro="done"] .ship { animation: reveal 1.4s cubic-bezier(.2, .7, .2, 1) .45s both; }
 @keyframes reveal { from { opacity: 0; transform: scale(.96); } }
 #intro > * { grid-area: 1 / 1; }
-/* The video is 926 x 456. Its logo sits at 423, 318, and that point goes in the middle of the screen.
-   --u is the size of one video pixel: as big as possible with all of the artwork in view. */
-#movie { --u: min(100vw / 570, 100dvh / 300, 2.1px); position: absolute; left: calc(50% - 423 * var(--u)); top: calc(50% - 318 * var(--u)); width: calc(926 * var(--u)); max-width: none; transition: opacity .5s ease-in-out; }
-[data-intro="done"] #movie { opacity: 0; } /* its logo leaves before the page arrives */
-[data-intro="start"] #movie, body:not([data-intro="start"]) .begin { visibility: hidden; }
+#movie { position: absolute; width: 1px; height: 1px; opacity: 0; } /* only its sound is used */
+.i-stage { position: absolute; inset: 0; display: grid; place-items: center; transition: opacity .5s ease-in-out; }
+[data-intro="done"] .i-stage { opacity: 0; } /* the logo leaves before the page arrives */
+[data-intro="start"] .i-stage, body:not([data-intro="start"]) .begin { visibility: hidden; }
+.i-stage > * { grid-area: 1 / 1; opacity: 0; }
+.i-stage img { height: auto; }
+.i-raspberry { width: min(52vw, 32vh, 340px); }
+.i-brackets { width: min(34vw, 190px); }
+.i-name { width: min(84vw, 700px); }
+.i-stage .i-logo { width: min(84vw, 700px); opacity: 1; }
+.i-ring { width: min(46vw, 36vh, 300px); aspect-ratio: 1; border: 5px solid var(--sky); border-radius: 50%; }
+.i-late { border-color: var(--sun); }
+.i-bar { align-self: end; width: min(60vw, 300px); margin: 0 0 11vh; color: #7df08f; font: 700 20px/1 "Cascadia Mono", Consolas, "Courier New", monospace; letter-spacing: .14em; text-align: center; }
+.i-bar i { display: block; height: 6px; margin-top: 14px; border-radius: 3px; background: currentColor; transform-origin: left; }
+[data-intro="play"] .i-raspberry { animation: i-berry 1.65s both; }
+[data-intro="play"] .i-ring { animation: i-ring .8s 1.4s cubic-bezier(.1, .7, .3, 1) both; }
+[data-intro="play"] .i-late { animation-delay: 1.55s; }
+[data-intro="play"] .i-brackets { animation: i-open .45s 1.65s both; }
+[data-intro="play"] .i-name { animation: i-show .65s 2s both; }
+[data-intro="play"] .i-logo { animation: i-land .35s 2.6s cubic-bezier(.2, 1.5, .4, 1) both; }
+[data-intro="play"] .i-bar { animation: i-show 2.5s .15s both; }
+[data-intro="play"] .i-bar i { animation: i-fill 2.3s .15s ease-in-out both; }
+@keyframes i-berry { 0% { opacity: 0; transform: scale(.2) rotate(-25deg); } 28% { opacity: 1; transform: scale(1.06) rotate(4deg); } 40% { transform: none; } 80% { opacity: 1; transform: scale(1.05) rotate(-3deg); } 100% { opacity: 0; transform: scale(.2) rotate(30deg); } }
+@keyframes i-ring { 0% { opacity: 0; transform: scale(.1); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(1.7); } }
+@keyframes i-open { 0% { opacity: 0; transform: scaleX(.3); } 40%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scaleX(1.8); } }
+@keyframes i-show { 0%, 100% { opacity: 0; } 15%, 90% { opacity: 1; } }
+@keyframes i-land { from { opacity: 0; transform: scale(.9); } }
+@keyframes i-fill { from { transform: scaleX(0); } }
 .begin { width: 190px; height: 82px; border: 0; border-radius: 24px / 16px; background: #fff; color: #111; font-size: 24px; transition: transform .33s; }
 .begin:active { transform: scale(1.2); }
 @media (hover: hover) { .begin:hover { transform: scale(1.2); } }
