@@ -7,7 +7,8 @@ body[data-who="rick"] { --main: var(--sky); }
 html, body { height: 100%; }
 html { background: var(--bg); }
 body { margin: 0; color: var(--text); font: 400 17px/1.45 "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
-body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(#0d0a14c7, #0d0a14eb), url("/nebula.webp") center/cover; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(#0d0a144d, #0d0a1480), url("/bedroom.svg") center/cover; }
+body[data-who="rick"]::before { background-image: linear-gradient(#0d0a144d, #0d0a1480), url("/garage.svg"); }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; transition: background .15s, opacity .15s; }
 button:disabled { opacity: .45; cursor: default; }
@@ -38,13 +39,19 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; background: #e
 .shelf { position: relative; flex: none; height: 44px; border-bottom: 7px solid #a87b45; box-shadow: 0 2px 0 #0a0c0d; }
 .shelf svg { position: absolute; bottom: 0; display: block; overflow: visible; }
 .stand { left: 50%; height: 38px; transform: translateX(-50%); }
-.box { left: 2%; height: 34px; }
-.lamp { fill: #8d4a68; transition: fill .2s; }
-[data-live="true"] .lamp { fill: #ff8fc4; filter: drop-shadow(0 0 5px #ff5fae); }
-[data-state="listening"] .lamp { fill: #ffd0e6; filter: drop-shadow(0 0 9px #ff5fae) drop-shadow(0 0 4px #ff5fae); }
+.box { left: 1.5%; height: 39px; }
+/* The space box: its gas drifts all the time, and it glows while the character listens. */
+.gas, .sparks { transform-origin: 90px 50px; animation: drift 9s ease-in-out infinite alternate; }
+.fast { animation-duration: 5s; animation-direction: alternate-reverse; }
+.sparks { animation: twinkle 2.6s ease-in-out infinite; }
+@keyframes drift { from { transform: translate(-13px, 5px) rotate(-9deg); } to { transform: translate(13px, -6px) rotate(11deg) scale(1.12); } }
+@keyframes twinkle { 50% { opacity: .25; } }
+.box { filter: drop-shadow(0 0 3px #a63fe088); transition: filter .3s; }
+[data-live="true"] .box { filter: drop-shadow(0 0 7px #b84ff0); }
+[data-state="listening"] .box { filter: drop-shadow(0 0 calc(10px + var(--level, 0) * 12px) #e06bff) brightness(1.25); }
 
 /* Start */
-.panel { display: none; flex: none; text-align: center; }
+.panel { display: none; flex: none; padding: 16px; border-radius: 18px; background: #0d0a14d1; text-align: center; }
 [data-screen="locked"] #locked, [data-screen="start"] #start, [data-screen="chat"] #chat { display: block; }
 fieldset { border: 0; margin: 0 0 18px; padding: 0; display: flex; gap: 10px; }
 legend { margin: 0 auto 8px; font-size: 15px; color: var(--soft); }
@@ -91,13 +98,23 @@ form input::placeholder { color: var(--soft); opacity: 1; }
 
 /* Phones: Talk and End stay in reach, even when a correction makes the page long. */
 @media (max-width: 899px) and (orientation: portrait) { .controls { position: sticky; bottom: 14px; z-index: 2; } }
+/* Short phones: everything fits without scrolling. */
+@media (max-height: 740px) and (orientation: portrait) {
+  .ship { gap: 12px; }
+  .panel { padding: 12px 14px; }
+  h1 { margin-bottom: 11px; }
+  fieldset { margin-bottom: 12px; }
+  .credit { margin-top: 10px; }
+  .fix { padding: 10px 12px; font-size: 15px; }
+  .fix dt { flex-basis: 74px; }
+}
 @media (min-width: 900px), (orientation: landscape) and (max-height: 560px) {
   .ship { max-width: 1140px; flex-direction: row; align-items: center; gap: 48px; }
   .tv { flex: 1 1 56%; height: min(80dvh, 540px); max-height: none; }
   .window { border-width: 17px; border-bottom-width: 23px; border-radius: 10px; }
   .shelf { height: 66px; border-bottom-width: 9px; }
   .stand { height: 58px; }
-  .box { height: 54px; }
+  .box { height: 62px; }
   .panel { flex: 1 1 40%; min-width: 0; }
   #chat .caption, #chat .heard { text-align: left; }
 }
