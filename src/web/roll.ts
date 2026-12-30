@@ -29,7 +29,7 @@ export function setRollingText(host: Element, text: string) {
 
 /** Prepares every word on the buttons, and the microphone on the start button. */
 export function setUpRolling(root: ParentNode) {
-  root.querySelectorAll("button:not(.mic), fieldset label > span").forEach((el) => {
+  root.querySelectorAll("button:not(.mic, .begin), fieldset label > span").forEach((el) => {
     const text = [...el.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim());
     if (text) {
       const word = text.textContent!.trim();

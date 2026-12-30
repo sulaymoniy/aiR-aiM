@@ -1,6 +1,7 @@
 import type { Character, ChatMessage, Grade, Turn } from "../shared/types.ts";
 import { createGestures, type Gesture } from "./gesture.ts";
 import { createCorrectionPace, createFeelingPace, createNosePace } from "./pace.ts";
+import { setUpIntro } from "./intro.ts";
 import { createRig, type Rig } from "./rig.ts";
 import { setRollingText, setUpRolling } from "./roll.ts";
 import { createSpeaker, record, type Recording, type Speaker } from "./voice.ts";
@@ -318,5 +319,6 @@ async function wake(next: Character) {
 }
 el.who.onchange = (e) => { void wake((e.target as HTMLInputElement).value as Character); };
 setUpRolling(document);
+setUpIntro();
 enter().catch(() => { show("start"); el.startNote.textContent = MESSAGES.offline!; });
 if (new URLSearchParams(location.search).has("debug")) Object.assign(window, { rig: () => rig, chat: () => ({ who, ...rig.state(), state, live, turns: messages.length }) });

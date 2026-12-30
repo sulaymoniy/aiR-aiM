@@ -8,8 +8,12 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/style.css">
 </head>
-<body data-screen="loading" data-who="morty" data-changing="true">
-  <main class="ship">
+<body data-screen="loading" data-who="morty" data-changing="true" data-intro="start">
+  <div id="intro">
+    <video id="movie" src="/intro.mp4" preload="auto" playsinline aria-label="aiR aiM intro"></video>
+    <button class="begin" id="begin">START</button>
+  </div>
+  <main class="ship" inert>
     <div class="tv">
       <div class="window">
         <canvas id="stage" role="img" aria-label="Morty"></canvas>
