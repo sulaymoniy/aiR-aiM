@@ -13,6 +13,7 @@ await Promise.all([
   build({ entryPoints: ["src/server/index.ts"], outdir: "dist/server", bundle: true, platform: "node", format: "esm", target: "node22", packages: "external" }),
   cp("src/web/index.html", "dist/public/index.html"),
   cp("src/web/style.css", "dist/public/style.css"),
+  cp("src/web/nebula.webp", "dist/public/nebula.webp"),
   cp("src/web/face-morty.png", "dist/public/face-morty.png"), // cropped from the .riv files
   cp("src/web/face-rick.png", "dist/public/face-rick.png"),
   cp("node_modules/@fontsource/chewy/files/chewy-latin-400-normal.woff2", "dist/public/chewy.woff2"), // heading font, free license

@@ -1,6 +1,6 @@
 /* An original "space radio station". Colors follow the character: body[data-who]. */
 @font-face { font-family: "Chewy"; src: url("/chewy.woff2") format("woff2"); font-display: swap; }
-:root { --night: #1b1036; --hull: #35225f; --edge: #7a5cc0; --foam: #f6f1ff; --soft: #d3c6ee; --sun: #ffe45c; --sky: #86d0f2; --mint: #7be0b5; --coral: #ff8a70; --ink: #170d2b; --head: "Chewy", "Trebuchet MS", system-ui, sans-serif; }
+:root { --night: #1b1036; --hull: #35225f; --edge: #7a5cc0; --foam: #f6f1ff; --soft: #e6dcfb; --sun: #ffe45c; --sky: #86d0f2; --mint: #7be0b5; --coral: #ff8a70; --ink: #170d2b; --head: "Chewy", "Trebuchet MS", system-ui, sans-serif; }
 body { --main: var(--sun); --deep: #b98a12; --blob1: #a3336f; --blob2: #a65a1c; }
 body[data-who="rick"] { --main: var(--sky); --deep: #2f7fa8; --blob1: #2148b8; --blob2: #5a2fc2; }
 * { box-sizing: border-box; }
@@ -18,13 +18,21 @@ button:disabled { opacity: .5; cursor: default; }
 .space > * { position: absolute; }
 .stars { inset: -260px; background: radial-gradient(circle at 23px 41px, #fff 1.6px, transparent 2.2px), radial-gradient(circle at 171px 18px, #fff 1.1px, transparent 1.7px), radial-gradient(circle at 97px 122px, #fff 1.3px, transparent 1.9px), radial-gradient(circle at 228px 151px, #fff 1.7px, transparent 2.3px), radial-gradient(circle at 58px 214px, #fff 1.1px, transparent 1.7px), radial-gradient(circle at 149px 239px, #fff 1.4px, transparent 2.0px), radial-gradient(circle at 203px 83px, #fff 0.9px, transparent 1.5px); background-size: 260px 260px; opacity: .5; animation: drift 90s linear infinite; }
 .stars.near { background: radial-gradient(circle, #fff 2.4px, transparent 3px) 31px 17px/260px 260px; opacity: .8; animation-duration: 50s; }
-.blob { width: 90vmax; height: 90vmax; border-radius: 50%; background: radial-gradient(circle, currentColor, transparent 66%); opacity: .62; transition: color .8s; animation: float 24s ease-in-out infinite alternate; }
+.blob { width: 90vmax; height: 90vmax; border-radius: 50%; background: radial-gradient(circle, currentColor, transparent 66%); opacity: .3; transition: color .8s; animation: float 24s ease-in-out infinite alternate; }
 .blob.one { left: -38vmax; top: -34vmax; color: var(--blob1); }
 .blob.two { right: -42vmax; bottom: -40vmax; color: var(--blob2); animation-delay: -12s; }
-.planet { width: clamp(62px, 9vw, 130px); animation: bob 9s ease-in-out infinite alternate; }
-.dj { left: 6px; top: 8px; }
-.donut { right: -22px; top: 40%; animation-duration: 12s; }
-.cube { left: -24px; top: 44%; animation-duration: 14s; }
+.nebula { inset: -4vmax; background: linear-gradient(#150a2c59, #150a2c80), url("/nebula.webp") center/cover; animation: sway 60s ease-in-out infinite alternate; }
+.thing { width: var(--w); overflow: visible; animation: bob 9s ease-in-out infinite alternate; }
+.alien { --w: 74px; left: 4px; top: 4px; }
+.wormhole { --w: 104px; right: -38px; top: 39%; animation: none; }
+.gadget { --w: 92px; left: -34px; top: 43%; animation-duration: 12s; }
+.station { display: none; animation-duration: 14s; }
+.trails path { stroke-dasharray: 330 60; animation: stream 7s linear infinite; }
+.spin { transform-origin: 100px 95px; animation: spin 40s linear infinite; }
+.flame { animation: blink .5s ease-in-out infinite; }
+@keyframes sway { to { transform: translate(2.5vmax, -2vmax) scale(1.04); } }
+@keyframes stream { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 390; } }
+@keyframes spin { to { transform: rotate(360deg); } }
 @keyframes drift { to { transform: translate(-260px, 260px); } }
 @keyframes float { to { transform: translate(9vmax, 7vmax) scale(1.12); } }
 @keyframes bob { from { transform: translateY(-5px) rotate(-7deg); } to { transform: translateY(9px) rotate(8deg); } }
@@ -55,7 +63,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 @keyframes blink { 50% { opacity: .25; } }
 .on-air { position: absolute; right: -2px; top: 4px; margin: 0; padding: 3px 12px 4px; border: 3px solid #6d5a96; border-radius: 9px; background: var(--ink); color: #8c7ab3; font: 400 20px/1.1 var(--head); letter-spacing: 1px; transform: rotate(7deg); }
 [data-live="true"] .on-air { border-color: #ff6b5e; color: #fff; background: #c92f2f; box-shadow: 0 0 20px #ff5a4dcc; }
-.status { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); margin: 0; padding: 4px 16px; border-radius: 99px; background: var(--ink); white-space: nowrap; }
+.status { position: absolute; left: 50%; bottom: -7px; border: 2px solid var(--edge); transform: translateX(-50%); margin: 0; padding: 4px 16px; border-radius: 99px; background: var(--ink); white-space: nowrap; }
 .status:empty { display: none; }
 [data-state="listening"] .porthole { box-shadow: 0 0 0 calc(7px + var(--level, 0) * 12px) var(--mint); }
 [data-state="thinking"] .porthole { box-shadow: 0 0 0 7px var(--sun); }
@@ -65,6 +73,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .panel { display: none; flex: none; text-align: center; }
 [data-screen="locked"] #locked, [data-screen="start"] #start, [data-screen="chat"] #chat { display: block; }
 fieldset { border: 0; margin: 0 0 14px; padding: 0; display: flex; gap: 12px; flex-wrap: wrap; }
+legend, .link, .credit, .note { text-shadow: 0 1px 2px #150a2c, 0 0 8px #150a2c, 0 0 14px #150a2c; }
 legend { margin: 0 auto 6px; font: 400 23px/1.2 var(--head); letter-spacing: .5px; }
 fieldset label { flex: 1; position: relative; }
 fieldset input { position: absolute; z-index: 1; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
@@ -130,7 +139,7 @@ form input::placeholder { color: var(--soft); opacity: 1; }
 
 /* Phones: talking and ending are always within reach, even when a note makes the page long. */
 @media (max-width: 899px) and (orientation: portrait) {
-  [data-screen="chat"] .porthole { flex-basis: 240px; min-height: 210px; }
+  [data-screen="chat"] .porthole { flex-basis: 285px; min-height: 210px; }
   .controls { position: sticky; bottom: 14px; z-index: 2; }
   .caption { font-size: clamp(17px, 4.7vw, 23px); }
   .fix { margin: 14px 4px 10px; padding: 12px 14px 8px; font-size: 16px; line-height: 1.3; }
@@ -144,8 +153,9 @@ form input::placeholder { color: var(--soft); opacity: 1; }
   .porthole { flex: 1 1 52%; height: min(86dvh, 720px); max-height: none; }
   .panel { flex: 1 1 44%; min-width: 0; }
   .caption::before { left: -12px; top: 50%; margin-top: -9px; border-width: 0 0 3px 3px; transform: skewY(14deg) rotate(45deg); }
-  .dj { left: 2%; top: 3%; }
-  .donut { right: 1.5%; top: 2%; }
-  .cube { left: auto; right: 4%; top: auto; bottom: 4%; }
+  .alien { --w: clamp(70px, 9vw, 126px); left: 1.5%; top: 3%; }
+  .wormhole { --w: clamp(110px, 13vw, 200px); right: 1%; top: -1%; }
+  .gadget { --w: clamp(80px, 9.5vw, 150px); left: 1%; top: auto; bottom: 4%; }
+  .station { --w: clamp(120px, 15vw, 230px); display: block; right: 2%; bottom: 3%; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
