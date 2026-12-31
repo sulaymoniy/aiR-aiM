@@ -3,7 +3,7 @@
 import RiveFactory from "@rive-app/canvas-advanced";
 
 const rive = await RiveFactory({ locateFile: () => "/rive.wasm" });
-const bytes = new Uint8Array(await (await fetch(location.search === "?rick" ? "/rick_complete.riv" : "/morty_complete.riv")).arrayBuffer());
+const bytes = new Uint8Array(await (await fetch(location.search === "?rick" ? "/rick_v2.riv" : "/morty_complete.riv")).arrayBuffer());
 const file = await rive.load(bytes);
 const artboard = file.artboardByIndex(0).name;
 const count = file.artboardByIndex(0).animationCount();

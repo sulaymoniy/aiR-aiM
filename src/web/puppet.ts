@@ -36,3 +36,14 @@ export type Puppet = {
   frame: Box;
   handFrame: Box;
 };
+
+export const smooth = (x: number) => x * x * (3 - 2 * x);
+/** Where a movement is after t seconds. */
+export function handTime(steps: [number, number][], t: number): number {
+  const i = steps.findIndex(([at]) => at > t);
+  if (i < 0) return steps.at(-1)![1];
+  if (i === 0) return steps[0]![1];
+  const [[t0, a], [t1, b]] = [steps[i - 1]!, steps[i]!];
+  const x = (t - t0) / (t1 - t0);
+  return a + (b - a) * (steps.length > 2 ? smooth(x) : x); // the scratch already has its own easing
+}

@@ -119,7 +119,7 @@ export function createApp(config: Config, overrides: { think?: Think } = {}) {
   });
   app.use("/api", (_req, res) => { res.status(404).json({ error: "not_found" }); });
 
-  for (const file of ["morty_complete.riv", "rick_complete.riv"])
+  for (const file of ["morty_complete.riv", "rick_v2.riv"])
     app.get(`/${file}`, family, (_req, res) => { res.set("Cache-Control", "private, max-age=3600").type("application/octet-stream").sendFile(`${root}/dist/${file}`); });
   app.use(express.static(`${root}/dist/public`, { maxAge: 0 }));
 

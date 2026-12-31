@@ -3,7 +3,7 @@ import type { Character, Emotion } from "../shared/types.ts";
 import type { AnyGesture } from "./gesture.ts";
 import type { Shape } from "./mouth.ts";
 import { createMorty } from "./morty.ts";
-import type { Box, Pose, Puppet } from "./puppet.ts";
+import { handTime, smooth, type Box, type Pose, type Puppet } from "./puppet.ts";
 import { createRick } from "./rick.ts";
 
 // The engine that moves a character. Everything about one character's artwork is in morty.ts or rick.ts.
@@ -14,16 +14,6 @@ const BLEND_SECONDS = 0.18;
 const ARM_FADE_SECONDS = 0.16;
 /** The view starts to widen this long before the hand appears. */
 const HAND_DELAY = 0.45;
-const smooth = (x: number) => x * x * (3 - 2 * x);
-function handTime(steps: [number, number][], t: number): number {
-  const i = steps.findIndex(([at]) => at > t);
-  if (i < 0) return steps.at(-1)![1];
-  if (i === 0) return steps[0]![1];
-  const [[t0, a], [t1, b]] = [steps[i - 1]!, steps[i]!];
-  const x = (t - t0) / (t1 - t0);
-  return a + (b - a) * (steps.length > 2 ? smooth(x) : x); // the scratch already has its own easing
-}
-
 export type Rig = {
   /** Shows this character. Each file is downloaded once. */
   load(who: Character): Promise<void>;

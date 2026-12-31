@@ -53,7 +53,7 @@ Phones only allow the microphone on `https://` pages, so test phones on the Rail
 The 20 animations in `morty_complete.riv` have no names, so the app uses their numbers, all listed at the top of `src/web/morty.ts`.
 Animation 0 is breathing and always runs, 1 is blinking, 2 scratches the head and 3 waves. Animation 6 is a strip of mouths, 0.25 seconds each, and includes the smile. If you add or move artwork, change the numbers there.
 
-The 17 animations in `rick_complete.riv` work the same way and are listed in `src/web/rick.ts`. His resting mouth is the smile, because the artwork itself rests on a drooling one.
+The 17 animations in `rick_v2.riv` work the same way and are listed in `src/web/rick.ts`. His resting mouth is the smile, because the artwork itself rests on a drooling one.
 
 The browser chooses hand movements by itself in `src/web/gesture.ts`, so they cost nothing: at most one per reply, never the same one twice in a row, and none in about 1 reply in 3. Rick is calmer: he moves his hands in about 1 reply in 4, and rubs his nose while thinking about once in 8 answers. Corrections come in at most 1 answer in 5 (`src/web/pace.ts`). Devices set to reduce motion show no hand movements.
 
