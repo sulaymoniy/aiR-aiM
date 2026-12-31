@@ -2,7 +2,7 @@ import { createMouth, type Shape } from "./mouth.ts";
 
 type AudioSessionNavigator = Navigator & { audioSession?: { type: string } };
 /** On iPhone this keeps sound on with the silent switch, and allows the mic when needed. */
-const setSession = (type: "playback" | "play-and-record") => {
+export const setSession = (type: "playback" | "play-and-record") => {
   const session = (navigator as AudioSessionNavigator).audioSession;
   if (session) session.type = type;
 };
