@@ -14,7 +14,7 @@ await Promise.all([
   cp("src/web/index.html", "dist/public/index.html"),
   cp("src/web/style.css", "dist/public/style.css"),
   cp("src/web/nebula.webp", "dist/public/nebula.webp"),
-  cp("intro.riv", "dist/public/intro.riv"),
+  cp("intro_better.riv", "dist/public/intro.riv"),
   cp("src/web/face-morty.png", "dist/public/face-morty.png"), // cropped from the .riv files
   cp("src/web/face-rick.png", "dist/public/face-rick.png"),
   cp("src/web/lab.html", "dist/lab/lab.html"),

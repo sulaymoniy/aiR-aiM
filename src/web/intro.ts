@@ -8,7 +8,7 @@ const LENGTH = 5.45;
 /** The intro and its sound begin together, right after the Rive logo. */
 const SOUND_AT = 2.28;
 /** The part of the 500 x 500 artboard that is always in view. The logo is in its middle. */
-const VIEW = { minX: 110, minY: 170, maxX: 390, maxY: 330 };
+const VIEW = { minX: 155, minY: 195, maxX: 345, maxY: 305 };
 const MAX_SCALE = 4;
 const MAX_WAIT = 8000; // on slow internet, go on without the intro
 
