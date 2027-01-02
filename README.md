@@ -2,11 +2,13 @@
 
 An interactive AI voice tutor for practicing spoken English with the cartoon characters Rick and Morty.
 
+**Make as many mistakes as you can. That's how the fear goes away.**
+
 **Try it:** https://air-aim.up.railway.app
 
 ## Why I built it
 
-Until I read James Clear's article about the Spotlight Effect, I struggled with speaking English. I shied away from speaking in front of my classmates, because even a small mistake, like saying "he do" instead of "he does", felt terrible. It took me 2 years to realize that people notice my mistakes much less than I think.
+Before I read James Clear's article about the Spotlight Effect, I struggled with speaking English. I shied away from speaking in front of my classmates, because even a small mistake, like "he do" instead of "he does", felt ridiculous. It took me 2 years to realize that people notice my mistakes much less than I think.
 
 I saw the same fear in my sister and four cousins, so I decided to build [aiR aiM].
 
@@ -21,14 +23,14 @@ I saw the same fear in my sister and four cousins, so I decided to build [aiR ai
 To avoid hosting costs, I first planned to run everything on my laptop and share it with [jprq](https://github.com/azimjohn/jprq), a tool that makes a local service public. It wasn't a good idea, for two reasons:
 
 1. My laptop can't run 24/7.
-2. I wanted to use a local AI model through Ollama, but my RTX 3050 has only 4 GB of VRAM, so I was limited to small models like `llama3.2:3b`. When I made a text-to-text agent with it in Python, I waited about 11 seconds on average for each answer. That makes a conversation boring.
+2. The plan needed a local AI model through Ollama, but my RTX 3050 has only 4 GB of VRAM, so I was limited to small models like `llama3.2:3b`. When I made a text-to-text agent with it in Python, each reply took about 11 seconds on average. Nobody wants to talk to someone who pauses that long.
 
 ## What I use now
 
 | Part | Tool | My cost |
 |---|---|---|
 | Hosting | Railway | Free trial month with $5 of credit |
-| Replies | Claude API | About $5 a month |
+| Replies | Claude API, instead of Ollama | About $5 a month |
 | Listening and the characters' voices | Fish Audio API | $0.90 for 62 minutes of conversation |
 | Animation | Rive | |
 | Writing the website's code | Claude Code | |
