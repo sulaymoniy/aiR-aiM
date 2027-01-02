@@ -1,7 +1,39 @@
-# aiR aiM
+# [aiR aiM]
 
-A family web app for practicing spoken English with an animated character: Morty or Rick.
-One Node.js service serves the page and the API. Nothing the children say is saved on the server.
+An interactive AI voice tutor for practicing spoken English with the cartoon characters Rick and Morty.
+
+**Try it:** https://air-aim.up.railway.app
+
+## Why I built it
+
+Until I read James Clear's article about the Spotlight Effect, I struggled with speaking English. I shied away from speaking in front of my classmates, because even a small mistake, like saying "he do" instead of "he does", felt terrible. It took me 2 years to realize that people notice my mistakes much less than I think.
+
+I saw the same fear in my sister and four cousins, so I decided to build [aiR aiM].
+
+## What makes it different
+
+- **It speaks first.** Many chatbots wait for you. [aiR aiM] opens with a random question to get you talking.
+- **The characters feel alive.** I animated their lip sync and emotions in Rive. I also made the intro there, with sound through Rive's Audio Events.
+- **It was shaped by real users.** My 7 beta testers helped me adjust the user interface.
+
+## What I tried first
+
+To avoid hosting costs, I first planned to run everything on my laptop and share it with [jprq](https://github.com/azimjohn/jprq), a tool that makes a local service public. It wasn't a good idea, for two reasons:
+
+1. My laptop can't run 24/7.
+2. I wanted to use a local AI model through Ollama, but my RTX 3050 has only 4 GB of VRAM, so I was limited to small models like `llama3.2:3b`. When I made a text-to-text agent with it in Python, I waited about 11 seconds on average for each answer. That makes a conversation boring.
+
+## What I use now
+
+| Part | Tool | My cost |
+|---|---|---|
+| Hosting | Railway | Free trial month with $5 of credit |
+| Replies | Claude API | About $5 a month |
+| Listening and the characters' voices | Fish Audio API | $0.90 for 62 minutes of conversation |
+| Animation | Rive | |
+| Writing the website's code | Claude Code | |
+
+One Node.js service serves the page and the API. Nothing the users say is saved on that server.
 
 ## Run it on your computer
 
@@ -66,3 +98,7 @@ Audio goes to Fish Audio to become text. The text goes to Anthropic for a reply,
 - **Microphone blocked:** allow it for the site in the browser settings, then reload.
 - **No sound on iPhone:** turn the volume up and turn silent mode off.
 - **"Something went wrong on the ship":** check the Railway logs. They show the kind of error, never the conversation.
+
+## Credits
+
+Rick and Morty are characters from the TV show *Rick and Morty*. This is a non-commercial fan project, not connected to the show.
